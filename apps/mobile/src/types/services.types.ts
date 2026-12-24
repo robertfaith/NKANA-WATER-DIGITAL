@@ -1,0 +1,72 @@
+export type AccountType = "postpaid" | "prepaid";
+export type PaymentMethod = "mtn" | "airtel" | "bank";
+export type BillStatus = "paid" | "unpaid" | "partial" | "overdue";
+
+export interface Customer {
+  fullName: string;
+  phone: string; // 9 digits, no country code, e.g. 971234567
+  email: string;
+  address: string;
+  accountNumber: string;
+  meterNumber: string;
+  accountType: AccountType;
+  waterCreditM3: number; // prepaid only
+  tariffPerM3: number; // demonstration tariff in ZMW
+}
+
+export interface BillLine {
+  label: string;
+  amount: number;
+}
+
+export interface Bill {
+  id: string;
+  period: string; // "December 2026"
+  issuedDate: string; // ISO date
+  dueDate: string; // ISO date
+  amount: number;
+  paidAmount: number;
+  status: BillStatus;
+  previousReading: number;
+  currentReading: number;
+  consumptionM3: number;
+  lines: BillLine[];
+}
+
+export interface PaymentRecord {
+  id: string;
+  reference: string;
+  kind: "bill" | "credit";
+  amount: number;
+  method: PaymentMethod;
+  date: string; // ISO date or datetime
+  status: "completed";
+  creditM3?: number;
+  token?: string;
+}
+
+export interface PaymentRequest {
+  amount: number;
+  method: PaymentMethod;
+  payerNumber?: string;
+  kind: "bill" | "credit";
+}
+
+export interface PaymentResult {
+  reference: string;
+  date: string;
+  creditM3?: number;
+  token?: string;
+}
+
+export interface SubmissionResult {
+  reference: string;
+  submittedAt: string;
+}
+
+export interface PickedFile {
+  uri: string;
+  name: string;
+  size?: number;
+  mimeType?: string;
+}

@@ -1,0 +1,16 @@
+{
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "PG Local",
+            "database": "Nkana_Water",
+            "username": "postgres",
+            "password": "Robtech@12",
+            "connectionTimeout": 30
+        }
+    ]
+}
