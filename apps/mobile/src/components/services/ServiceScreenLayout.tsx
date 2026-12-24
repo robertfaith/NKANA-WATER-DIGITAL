@@ -37,7 +37,10 @@ export default function ServiceScreenLayout({ title, subtitle, onBack, busyMessa
 
   return (
     <View style={styles.root}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
         <View style={styles.shadow}>
           <StatusBar style="light" />
           <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
@@ -71,6 +74,7 @@ export default function ServiceScreenLayout({ title, subtitle, onBack, busyMessa
           style={styles.flex}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
           showsVerticalScrollIndicator={false}
         >
           {children}

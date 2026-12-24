@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Modal, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { COLORS } from "../../constants/colors";
 import { DEMO_OTP } from "../../constants/serviceOptions";
 import AppButton from "../common/AppButton";
@@ -40,7 +40,10 @@ export default function OtpModal({ visible, phoneLabel, onVerify, onCancel }: Pr
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
         <View style={styles.sheet}>
           <Text style={styles.title}>Verify your new number</Text>
           <Text style={styles.text}>
@@ -66,7 +69,7 @@ export default function OtpModal({ visible, phoneLabel, onVerify, onCancel }: Pr
             <AppButton label="Cancel" variant="outline" onPress={onCancel} disabled={busy} />
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,0 +1,61 @@
+import { Ionicons } from "@expo/vector-icons";
+import { COLORS } from "../constants/colors";
+import { NotificationCategory, NotificationFilter } from "./notifications.types";
+
+export interface CategoryMeta {
+  label: string;
+  description: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  color: string;
+  bg: string;
+}
+
+export const CATEGORY_META: Record<NotificationCategory, CategoryMeta> = {
+  billing: {
+    label: "Bills and payments",
+    description: "Bill reminders, payments and water credit",
+    icon: "receipt",
+    color: COLORS.primary,
+    bg: COLORS.infoBg,
+  },
+  supply: {
+    label: "Supply and maintenance",
+    description: "Outages and planned maintenance",
+    icon: "construct",
+    color: "#B7791F",
+    bg: "#FFF3DB",
+  },
+  alert: {
+    label: "Usage alerts",
+    description: "Possible leaks and unusual usage",
+    icon: "alert-circle",
+    color: COLORS.danger,
+    bg: "#FDECEC",
+  },
+  request: {
+    label: "Requests and complaints",
+    description: "Updates on your complaints, leak reports and applications",
+    icon: "chatbubble-ellipses",
+    color: "#7C3AED",
+    bg: "#EFE8FF",
+  },
+  tip: {
+    label: "Tips and news",
+    description: "Water-saving advice and announcements",
+    icon: "bulb",
+    color: COLORS.green,
+    bg: "#E8F7EE",
+  },
+};
+
+export const CATEGORY_ORDER: NotificationCategory[] = ["billing", "supply", "alert", "request", "tip"];
+
+export const FILTERS: { id: NotificationFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "unread", label: "Unread" },
+  { id: "billing", label: "Bills" },
+  { id: "supply", label: "Supply" },
+  { id: "alert", label: "Alerts" },
+  { id: "request", label: "Requests" },
+  { id: "tip", label: "Tips" },
+];

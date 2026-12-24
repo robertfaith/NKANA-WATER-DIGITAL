@@ -11,7 +11,7 @@ const ITEMS: {
   color: string;
   bg: string;
 }[] = [
-  { key: "consumption", label: "Usage", full: "My Consumption", icon: "stats-chart", color: "#0B5ED7", bg: "#E3F0FF" },
+  { key: "consumption", label: "My Consumption", full: "My Consumption", icon: "stats-chart", color: "#0B5ED7", bg: "#E3F0FF" },
   { key: "history", label: "History", full: "Payment History", icon: "receipt", color: "#1E9E4A", bg: "#E6F6EC" },
   { key: "complaints", label: "Complaints", full: "Complaints", icon: "headset", color: "#D97706", bg: "#FFF1DB" },
   { key: "account", label: "Account", full: "Account Details", icon: "person-circle", color: "#7C3AED", bg: "#EFE8FF" },
@@ -37,7 +37,7 @@ export default function QuickActions({ onSelect }: { onSelect: (key: QuickAction
             <View style={[styles.iconCircle, { backgroundColor: item.bg }]}>
               <Ionicons name={item.icon} size={22} color={item.color} />
             </View>
-            <Text style={styles.label} numberOfLines={1}>
+            <Text style={styles.label} numberOfLines={2}>
               {item.label}
             </Text>
           </Pressable>
@@ -74,5 +74,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { color: COLORS.text, fontSize: 11.5, fontWeight: "700" },
+  label: { color: COLORS.text, fontSize: 11.5, fontWeight: "700", textAlign: "center" },
 });

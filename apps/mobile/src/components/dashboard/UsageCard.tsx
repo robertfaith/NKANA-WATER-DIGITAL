@@ -1,11 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { COLORS } from "../../constants/colors";
 import { UsagePoint } from "../../types/dashboard.types";
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const RING = 84;
 const STROKE = 9;
@@ -32,32 +30,8 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
   const pct = Math.round((units / Math.max(1, allowance)) * 100);
   const over = pct > 100;
   const max = Math.max(1, ...data.map((d) => d.units));
-
-  // 0 -> pct, drives both the ring and the number
-  const progress = useRef(new Animated.Value(0)).current;
-  const [shownPct, setShownPct] = useState(0);
-
-  useEffect(() => {
-    const id = progress.addListener(({ value }) => setShownPct(Math.round(value)));
-    return () => progress.removeListener(id);
-  }, [progress]);
-
-  useEffect(() => {
-    progress.setValue(0);
-    Animated.timing(progress, {
-      toValue: pct,
-      duration: 1100,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false, // SVG props cannot use the native driver
-    }).start();
-  }, [pct, period, progress]);
-
-  // ring is capped at a full circle even if usage is over 100%
-  const dashOffset = progress.interpolate({
-    inputRange: [0, 100],
-    outputRange: [CIRC, 0],
-    extrapolate: "clamp",
-  });
+  const ringPct = Math.min(100, Math.max(0, pct));
+  const dashOffset = CIRC * (1 - ringPct / 100);
 
   const choose = (p: "this" | "last") => {
     setPeriod(p);
@@ -109,7 +83,7 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
                 strokeWidth={STROKE}
                 fill="none"
               />
-              <AnimatedCircle
+              <Circle
                 cx={RING / 2}
                 cy={RING / 2}
                 r={RADIUS}
@@ -117,15 +91,16 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
                 strokeWidth={STROKE}
                 fill="none"
                 strokeLinecap="round"
-                strokeDasharray={`${CIRC}`}
+                strokeDasharray={`${CIRC} ${CIRC}`}
                 strokeDashoffset={dashOffset}
                 rotation={-90}
-                origin={`${RING / 2}, ${RING / 2}`}
+                originX={RING / 2}
+                originY={RING / 2}
               />
             </Svg>
             <View style={styles.ringCenter}>
               <Ionicons name="water" size={16} color={over ? COLORS.danger : COLORS.primary} />
-              <Text style={styles.pct}>{shownPct}%</Text>
+              <Text style={styles.pct}>{pct}%</Text>
             </View>
           </View>
 

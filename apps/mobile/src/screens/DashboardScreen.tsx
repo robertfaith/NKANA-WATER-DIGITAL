@@ -13,12 +13,14 @@ import UsageCard from "../components/dashboard/UsageCard";
 import { COLORS } from "../constants/colors";
 import { getDashboard } from "../services/accountService";
 import { ApiError, clearToken } from "../services/api";
+import { useUnreadCount } from "../services/notificationStore";
 import { DashboardData, QuickActionKey } from "../types/dashboard.types";
 
 const comingSoon = (title: string) => Alert.alert(title, "This feature is coming soon.");
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const unreadCount = useUnreadCount();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -54,7 +56,7 @@ export default function DashboardScreen() {
       case "account":
         return router.push("/profile");
       case "consumption":
-        return comingSoon("My Consumption");
+        return router.push("/service/consumption");
       case "complaints":
         return router.push("/service/submit-complaint");
     }
@@ -80,8 +82,8 @@ export default function DashboardScreen() {
     >
       <DashboardHeader
         fullName={data.user.fullName}
-        hasNotifications={data.announcements.length > 0}
-        onBellPress={() => comingSoon("Notifications")}
+        hasNotifications={unreadCount > 0}
+        onBellPress={() => router.push("/notifications")}
         onMenuPress={() => router.push("/services")}
       />
 

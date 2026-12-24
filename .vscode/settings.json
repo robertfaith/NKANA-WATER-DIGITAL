@@ -11,6 +11,18 @@
             "username": "postgres",
             "password": "Robtech@12",
             "connectionTimeout": 30
+        },
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "PG Local",
+            "database": "Nkana-ComplaintManagement",
+            "username": "postgres",
+            "connectionTimeout": 30,
+            "password": "Robtech@12"
         }
     ]
 }

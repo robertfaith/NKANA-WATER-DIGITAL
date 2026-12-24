@@ -9,6 +9,7 @@ import { customerStore, useCustomerStore } from "../services/customerStore";
 const SERVICES = [
   { label: "Make Payment", icon: "card-outline", route: "/service/make-payment" },
   { label: "View Bills", icon: "document-text-outline", route: "/service/view-bills" },
+  { label: "My Consumption", icon: "stats-chart-outline", route: "/service/consumption" },
   { label: "Submit Complaint", icon: "chatbubble-ellipses-outline", route: "/service/submit-complaint" },
   { label: "Report a Leak", icon: "water-outline", route: "/service/report-leak" },
   { label: "Update Profile", icon: "person-outline", route: "/service/update-profile" },

@@ -273,11 +273,12 @@ export default function LoginScreen({
     >
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
         >
           <View style={styles.card}>
             {showBack && (
@@ -320,6 +321,12 @@ export default function LoginScreen({
                   loading={loading}
                   onPress={handleLookup}
                 />
+                <View style={styles.demoHint}>
+                  <Text style={styles.demoHintTitle}>Presentation demo</Text>
+                  <Text style={styles.demoHintText}>
+                    Account: NW-2026-001{"\n"}Demo OTP: 123456
+                  </Text>
+                </View>
               </>
             )}
 
@@ -631,6 +638,27 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
+  },
+
+  demoHint: {
+    marginTop: 18,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#BFD6EE",
+    backgroundColor: "#F1F7FD",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  demoHintTitle: {
+    color: COLORS.primaryDark,
+    fontSize: 13,
+    fontWeight: "800",
+    marginBottom: 3,
+  },
+  demoHintText: {
+    color: COLORS.text,
+    fontSize: 13,
+    lineHeight: 19,
   },
 
   accountTag: {
