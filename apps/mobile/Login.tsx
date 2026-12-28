@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Image,
-  ImageBackground,
   KeyboardAvoidingView,
-  NativeSyntheticEvent,
   Platform,
   ScrollView,
   StyleSheet,
@@ -14,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { BlurTargetView, BlurView } from "expo-blur";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -56,7 +55,6 @@ interface LoginScreenProps {
 /* ------------------------------------------------------------------ */
 
 const COLORS = {
-  bg: "#EAF4FD",
   card: "#FFFFFF",
   primary: "#0B5ED7",
   primaryDark: "#0A3D91",
@@ -115,6 +113,7 @@ export default function LoginScreen({
   const [error, setError] = useState<string | null>(null);
 
   const otpRefs = useRef<(TextInputInstance | null)[]>([]);
+  const backgroundRef = useRef<View | null>(null);
 
   const phoneValid = phone.length === 9;
   const otpComplete = otp.every((d) => d.length === 1);
@@ -266,12 +265,15 @@ export default function LoginScreen({
   };
 
   return (
-    <ImageBackground
-      source={require("../mobile/assets/water-bg.png")}
-      style={styles.flex}
-      imageStyle={styles.backgroundImage}
-      resizeMode="cover"
-    >
+    <View style={styles.flex}>
+      <BlurTargetView ref={backgroundRef} style={StyleSheet.absoluteFill}>
+        <Image
+          source={require("../mobile/assets/water-tower.png")}
+          style={styles.backgroundImage}
+          resizeMode="cover"
+        />
+      </BlurTargetView>
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -281,7 +283,13 @@ export default function LoginScreen({
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
         >
-          <View style={styles.card}>
+          <BlurView
+            blurTarget={backgroundRef}
+            blurMethod="dimezisBlurViewSdk31Plus"
+            intensity={50}
+            tint="light"
+            style={styles.card}
+          >
             {showBack && (
               <TouchableOpacity onPress={back} style={styles.backBtn}>
                 <Text style={styles.backText}>‹ Back</Text>
@@ -322,7 +330,6 @@ export default function LoginScreen({
                   loading={loading}
                   onPress={handleLookup}
                 />
-              
               </>
             )}
 
@@ -482,7 +489,7 @@ export default function LoginScreen({
                 />
               </>
             )}
-          </View>
+          </BlurView>
 
           {step === "account" && (
             <TouchableOpacity
@@ -497,12 +504,18 @@ export default function LoginScreen({
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <View style={styles.footer}>
+      <BlurView
+        blurTarget={backgroundRef}
+        blurMethod="dimezisBlurViewSdk31Plus"
+        intensity={50}
+        tint="default"
+        style={styles.footer}
+      >
         <Text style={styles.footerText}>
           © 2026 Nkana Water Ltd. All Rights Reserved.
         </Text>
-      </View>
-    </ImageBackground>
+      </BlurView>
+    </View>
   );
 }
 
@@ -569,26 +582,25 @@ function PhoneField({
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: "transparent" },
   backgroundImage: {
-    resizeMode: "cover",
+    width: "100%",
+    height: "100%",
   },
   scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 110,
-    paddingBottom: 24,
     flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 24,
   },
 
   card: {
-    backgroundColor: COLORS.card,
+    backgroundColor: "rgba(255, 255, 255, 0.45)",
     borderRadius: 40,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.7)",
+    overflow: "hidden",
     paddingHorizontal: 24,
     paddingTop: 28,
     paddingBottom: 32,
-    shadowColor: "#0A3D91",
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
   },
   logoRing: {
     alignSelf: "center",
@@ -602,7 +614,6 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   logo: { width: 70, height: 70 },
-  logoEmoji: { fontSize: 36 },
   backBtn: { alignSelf: "flex-start", marginBottom: 8 },
   backText: { color: COLORS.primary, fontWeight: "700", fontSize: 15 },
 
@@ -615,7 +626,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 14.5,
-    color: COLORS.primary,
+    color: COLORS.text,
     fontWeight: "600",
     textAlign: "center",
     lineHeight: 21,
@@ -637,27 +648,6 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
-  },
-
-  demoHint: {
-    marginTop: 18,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#BFD6EE",
-    backgroundColor: "#F1F7FD",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  demoHintTitle: {
-    color: COLORS.primaryDark,
-    fontSize: 13,
-    fontWeight: "800",
-    marginBottom: 3,
-  },
-  demoHintText: {
-    color: COLORS.text,
-    fontSize: 13,
-    lineHeight: 19,
   },
 
   accountTag: {
@@ -802,7 +792,8 @@ const styles = StyleSheet.create({
   tileText: { fontSize: 15.5, fontWeight: "700", color: COLORS.text },
 
   footer: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: "rgba(11, 94, 215, 0.6)",
+    overflow: "hidden",
     paddingVertical: 18,
     paddingHorizontal: 16,
     alignItems: "center",

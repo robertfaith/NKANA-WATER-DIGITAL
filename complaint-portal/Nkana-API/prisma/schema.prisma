@@ -9,15 +9,23 @@ datasource db {
 
 enum Role {
   ADMIN
-  STAFF
+  SYSTEM_ADMIN
+  CUSTOMER_SERVICE
+  DEPARTMENT_SUPERVISOR
+  BRANCH_MANAGER
+  TECHNICAL_OFFICER
+  BILLING_OFFICER
+  MANAGEMENT
 }
 
 model Employee {
   id           String    @id @default(uuid())
   email        String    @unique
+  staffId      String?   @unique
   name         String
+  branch       String?
   passwordHash String
-  role         Role      @default(STAFF)
+  role         Role      @default(CUSTOMER_SERVICE)
   active       Boolean   @default(true)
   sessions     Session[]
   createdAt    DateTime  @default(now())

@@ -1,22 +1,14 @@
 import { useNavigate } from "react-router-dom";
 import LoginLeft from "./LoginLeft";
 import Login, { type LoginCredentials } from "./Login";
-import { apiRequest } from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 
 const Loginlanding = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleLogin = async (credentials: LoginCredentials) => {
-    await apiRequest<{ user: { id: string; name: string; role: string } }>(
-      "/auth/login",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          email: credentials.staffId,
-          password: credentials.password,
-        }),
-      }
-    );
+    await login(credentials);
     navigate("/dashboard", { replace: true });
   };
 

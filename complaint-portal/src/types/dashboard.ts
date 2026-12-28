@@ -3,6 +3,7 @@ import type { IconType } from "react-icons";
 export type StatAccent = "navy" | "green" | "amber" | "turquoise";
 
 export interface StatCardData {
+  id: string;
   label: string;
   value: string | number;
   change: number;

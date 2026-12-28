@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
 
-import AppLayout from "../../components/layout/AppLayout";
-
 import ActivityFeed from "../../components/layout/ActivityFeed";
 import ComplaintsChart from "../../components/layout/ComplaintsChart";
 import DashboardFilters, {
@@ -60,7 +58,7 @@ function Dashboard() {
   );
 
   return (
-    <AppLayout>
+    <>
       <WelcomeBanner name={user?.staffName ?? ""} image={bannerImage} />
 
       <DashboardFilters
@@ -97,7 +95,7 @@ function Dashboard() {
         </div>
         <ActivityFeed items={view.activity} />
       </div>
-    </AppLayout>
+    </>
   );
 }
 

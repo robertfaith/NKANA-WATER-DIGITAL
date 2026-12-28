@@ -6,6 +6,7 @@ import Complaints from "../pages/Complaints/Complaints";
 import ComplaintDetails from "../pages/ComplaintDetails/ComplaintDetails";
 import AssignedToMe from "../pages/AssignedToMe/AssignedToMe";
 import EscalatedComplaints from "../pages/EscalatedComplaints/EscalatedComplaints";
+import InProgress from "../pages/InProgress/InProgress";
 import Departments from "../pages/Departments/Departments";
 import StaffManagement from "../pages/StaffManagement/StaffManagement";
 import Reports from "../pages/Reports/Reports";
@@ -26,6 +27,7 @@ function AppRoutes() {
         <Route path="complaints/:id" element={<ComplaintDetails />} />
         <Route path="assigned-to-me" element={<AssignedToMe />} />
         <Route path="escalated-complaints" element={<EscalatedComplaints />} />
+        <Route path="in-progress" element={<InProgress />} />
         <Route path="departments" element={<Departments />} />
         <Route path="staff" element={<StaffManagement />} />
         <Route path="reports" element={<Reports />} />

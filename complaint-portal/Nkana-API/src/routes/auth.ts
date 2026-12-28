@@ -9,14 +9,17 @@ import { authenticate, hashToken } from '../middleware/auth';
 
 export const auth = Router();
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 10 });
-const login = z.object({ email: z.string().email(), password: z.string().min(1).max(72) });
+const login = z.object({ email: z.string().trim().min(1).max(254), password: z.string().min(1).max(72) });
 const cookie = { httpOnly: true, sameSite: 'lax' as const, secure: config.COOKIE_SECURE, path: '/' };
 const dummyHash = bcrypt.hashSync('not-a-real-password', 12);
 
 auth.post('/login', limiter, async (req, res) => {
   const body = login.safeParse(req.body);
   if (!body.success) return void res.status(400).json({ error: 'Enter a valid email and password' });
-  const user = await prisma.employee.findUnique({ where: { email: body.data.email.toLowerCase() } });
+  const signInName = body.data.email.toLowerCase();
+  const user = signInName.includes('@')
+    ? await prisma.employee.findUnique({ where: { email: signInName } })
+    : await prisma.employee.findUnique({ where: { staffId: signInName.toUpperCase() } });
   const ok = await bcrypt.compare(body.data.password, user?.passwordHash ?? dummyHash);
   if (!user || !user.active || !ok) {
     await audit(req, 'LOGIN_FAILED', user?.id);
@@ -31,7 +34,16 @@ auth.post('/login', limiter, async (req, res) => {
   res.cookie('session', token, { ...cookie, maxAge });
   // Only the mobile app gets the token in the body; store it with expo-secure-store.
   res.json({
-    user: { id: user.id, name: user.name, role: user.role },
+    user: {
+      id: user.id,
+      name: user.name,
+      staffName: user.name,
+      role: user.role,
+      userRole: user.role,
+      email: user.email,
+      staffId: user.staffId,
+      branch: user.branch,
+    },
     ...(req.get('x-client') === 'mobile' && !req.get('origin') && { token }),
   });
 });

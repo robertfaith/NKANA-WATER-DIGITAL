@@ -3,6 +3,8 @@ import type { UserRole } from "../config/sidebarConfig";
 export interface AuthUser {
   staffName: string;
   staffId: string;
+  /** Demo/development sign-in email. */
+  email?: string;
   userRole: UserRole;
   /** Id in the complaints staff list, for people who handle complaints. Used by "Assigned to Me". */
   staffRecordId?: string;
