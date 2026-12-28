@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import {
@@ -46,10 +46,6 @@ function Sidebar({
     else setInternalOpen(false);
   };
 
-  useEffect(() => {
-    closeSidebar();
-  }, [pathname]);
-
   const navigation = sidebarConfig[userRole] ?? [];
 
   const isActive = (path: string) => {
@@ -64,7 +60,7 @@ function Sidebar({
     <div className="flex h-full flex-col">
 
       {/* Logo */}
-      <div className="flex h-[90px] shrink-0 items-center gap-3 border-b border-white/10 px-6">
+      <div className="flex h-22.5 shrink-0 items-center gap-3 border-b border-white/10 px-6">
         <img
           src={Logo}
           alt="Nkana Water Logo"
@@ -91,7 +87,7 @@ function Sidebar({
       </div>
 
       {/* Employee Profile */}
-      <div className="mx-3 mt-5 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-4">
+      <div className="mx-3 mt-5 flex items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-3 py-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#8ED8E9]/20 bg-[#087E9A]/30 text-lg font-bold text-[#8ED8E9]">
           {staffName.charAt(0).toUpperCase()}
         </div>
@@ -135,14 +131,15 @@ function Sidebar({
                   <Link
                     key={item.path}
                     to={item.path}
+                    onClick={closeSidebar}
                     className={`group relative flex items-center gap-3 rounded-lg px-3 py-3 text-[13px] font-medium transition-all duration-200 ${
                       active
                         ? "bg-[#159BB4]/20 text-[#8ED8E9]"
-                        : "text-blue-100/65 hover:bg-white/[0.06] hover:text-white"
+                        : "text-blue-100/65 hover:bg-white/6 hover:text-white"
                     }`}
                   >
                     {active && (
-                      <span className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-[#8ED8E9]" />
+                      <span className="absolute left-0 top-1/2 h-6 w-0.75 -translate-y-1/2 rounded-r-full bg-[#8ED8E9]" />
                     )}
 
                     <Icon
@@ -214,7 +211,7 @@ function Sidebar({
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 h-screen w-[260px] shrink-0 -translate-x-full overflow-hidden border-r border-white/10 bg-gradient-to-b from-[#0A3452] via-[#082B46] to-[#031C30] text-white shadow-xl transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 h-screen w-65 shrink-0 -translate-x-full overflow-hidden border-r border-white/10 bg-linear-to-b from-[#0A3452] via-[#082B46] to-[#031C30] text-white shadow-xl transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : ""
         }`}
       >

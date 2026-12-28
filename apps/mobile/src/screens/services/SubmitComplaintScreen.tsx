@@ -8,7 +8,7 @@ import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
 import SuccessView from "../../components/services/SuccessView";
 import { COMPLAINT_CATEGORIES } from "../../constants/serviceOptions";
 import { useCustomerStore } from "../../services/customerStore";
-import { submitComplaint } from "../../services/simulatedApi";
+import { submitComplaint } from "../../services/customerApi";
 import { SubmissionResult } from "../../types/services.types";
 import { formatDateTime } from "../../utils/formatDateTime";
 import { isValidPhone, normalizePhone } from "../../utils/validation";
@@ -22,7 +22,6 @@ export default function SubmitComplaintScreen() {
   const [category, setCategory] = useState("");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
-  const [account, setAccount] = useState(customer.accountNumber);
   const [phone, setPhone] = useState(customer.phone);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
@@ -36,7 +35,6 @@ export default function SubmitComplaintScreen() {
     if (!category) next.category = "Choose a complaint category.";
     if (subject.trim().length < 5) next.subject = "Enter a short subject (at least 5 characters).";
     if (description.trim().length < 20) next.description = "Describe the problem in at least 20 characters.";
-    if (account.trim().length < 3) next.account = "Enter your account number.";
     if (!isValidPhone(phone)) next.phone = "Enter a valid 9-digit mobile number.";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -52,7 +50,6 @@ export default function SubmitComplaintScreen() {
           category,
           subject: subject.trim(),
           description: description.trim(),
-          accountNumber: account.trim(),
           contactNumber: normalizePhone(phone),
         }),
       );
@@ -68,16 +65,15 @@ export default function SubmitComplaintScreen() {
       <ServiceScreenLayout title="Submit Complaint" subtitle="Complaint received" onBack={() => router.replace("/services")}>
         <SuccessView
           title="Complaint submitted"
-          message="Thank you. In the live system, Nkana Water staff would review your complaint and contact you."
+          message="Thank you. Nkana Water staff will review your complaint and contact you."
           referenceLabel="COMPLAINT REFERENCE"
           reference={result.reference}
           rows={[
             { label: "Category", value: category },
             { label: "Subject", value: subject.trim() },
-            { label: "Account", value: account.trim() },
+            { label: "Account", value: customer.accountNumber },
             { label: "Submitted", value: formatDateTime(result.submittedAt) },
           ]}
-          demoNote="Demonstration reference. This complaint was not sent to a real system."
           primaryLabel="Back to Services"
           onPrimary={() => router.replace("/services")}
         />
@@ -131,16 +127,7 @@ export default function SubmitComplaintScreen() {
         hint={`${description.length}/600`}
       />
 
-      <FormField
-        label="Account number"
-        value={account}
-        onChangeText={(v) => {
-          setAccount(v.toUpperCase());
-          clear("account");
-        }}
-        autoCapitalize="characters"
-        error={errors.account}
-      />
+      <FormField label="Account number" value={customer.accountNumber} locked />
 
       <FormField
         label="Contact number"

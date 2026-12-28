@@ -25,6 +25,7 @@ export type UserRole =
   | "SYSTEM_ADMIN"
   | "CUSTOMER_SERVICE"
   | "DEPARTMENT_SUPERVISOR"
+  | "BRANCH_MANAGER"
   | "TECHNICAL_OFFICER"
   | "BILLING_OFFICER"
   | "MANAGEMENT";
@@ -34,6 +35,7 @@ export const roleLabels: Record<UserRole, string> = {
   SYSTEM_ADMIN: "System Administrator",
   CUSTOMER_SERVICE: "Customer Service Officer",
   DEPARTMENT_SUPERVISOR: "Department Supervisor",
+  BRANCH_MANAGER: "Branch Manager",
   TECHNICAL_OFFICER: "Technical Officer",
   BILLING_OFFICER: "Billing Officer",
   MANAGEMENT: "Management",
@@ -157,6 +159,45 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       title: "REPORTS",
       items: [
         { label: "Department Reports", path: "/department-reports", icon: IoStatsChartOutline },
+      ],
+    },
+  ],
+
+  BRANCH_MANAGER: [
+    {
+      title: "MAIN MENU",
+      items: [
+        { label: "Dashboard", path: "/dashboard", icon: IoHomeOutline },
+        { label: "Branch Complaints", path: "/complaints", icon: IoAlbumsOutline },
+      ],
+    },
+    {
+      title: "COMPLAINT MANAGEMENT",
+      items: [
+        { label: "Assign Complaints", path: "/assign-complaints", icon: IoClipboardOutline },
+        { label: "Escalated Complaints", path: "/escalated-complaints", icon: IoAlertCircleOutline },
+        { label: "Overdue Complaints", path: "/overdue-complaints", icon: IoTimeOutline },
+        { label: "Resolution Approvals", path: "/resolution-approvals", icon: IoCheckmarkCircleOutline },
+      ],
+    },
+    {
+      title: "BRANCH TEAM",
+      items: [
+        { label: "Branch Staff", path: "/staff", icon: IoPeopleOutline },
+        { label: "Departments", path: "/departments", icon: IoBusinessOutline },
+      ],
+    },
+    {
+      title: "REPORTS",
+      items: [
+        { label: "Branch Reports", path: "/reports", icon: IoStatsChartOutline },
+      ],
+    },
+    {
+      title: "ACCOUNT",
+      items: [
+        { label: "Notifications", path: "/notifications", icon: IoNotificationsOutline },
+        { label: "My Profile", path: "/profile", icon: IoPersonOutline },
       ],
     },
   ],

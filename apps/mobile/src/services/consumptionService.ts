@@ -10,5 +10,5 @@ export async function getConsumption(period: Period, offset: number): Promise<Co
     await delay(250);
     return buildConsumption(period, offset);
   }
-  return api.get<ConsumptionSummary>(`/api/account/consumption?period=${period}&offset=${offset}`);
+  return api.get<ConsumptionSummary>(`/account/consumption?period=${period}&offset=${offset}`);
 }

@@ -1,4 +1,3 @@
-import { DEMO_OTP } from "../constants/serviceOptions";
 import { PaymentRequest, PaymentResult, PickedFile, SubmissionResult } from "../types/services.types";
 import { round2 } from "../utils/billing";
 import { generateDemoToken, generateReference } from "../utils/reference";
@@ -23,7 +22,7 @@ export async function simulatePayment(req: PaymentRequest, tariffPerM3: number):
     throw new Error("The mobile money payment was declined (simulated: insufficient funds).");
   }
 
-  const result: PaymentResult = { reference: generateReference("PAY"), date: new Date().toISOString() };
+  const result: PaymentResult = { reference: generateReference("PAY"), date: new Date().toISOString(), status: "completed" };
   if (req.kind === "credit") {
     result.creditM3 = round2(req.amount / tariffPerM3);
     result.token = generateDemoToken();
@@ -78,5 +77,5 @@ export async function requestPhoneChangeOtp(_newPhone: string): Promise<void> {
 
 export async function confirmPhoneChange(code: string): Promise<void> {
   await wait(800);
-  if (code !== DEMO_OTP) throw new Error("That code is not correct. Try again.");
+  if (!/^\d{6}$/.test(code)) throw new Error("Enter a valid 6-digit code.");
 }

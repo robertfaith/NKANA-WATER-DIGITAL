@@ -10,7 +10,7 @@ export async function getDashboard(): Promise<DashboardData> {
     await delay(400);
     return mockDashboardData;
   }
-  return api.get<DashboardData>("/api/account/dashboard");
+  return api.get<DashboardData>("/account/dashboard");
 }
 
 export async function getTransactions(): Promise<Transaction[]> {
@@ -18,5 +18,5 @@ export async function getTransactions(): Promise<Transaction[]> {
     await delay(300);
     return mockDashboardData.transactions;
   }
-  return api.get<Transaction[]>("/api/account/transactions");
+  return api.get<Transaction[]>("/account/transactions");
 }

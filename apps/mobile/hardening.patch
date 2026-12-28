@@ -1,0 +1,2862 @@
+diff -ruN -x node_modules a/apps/mobile/src/app/(app)/_layout.tsx b/apps/mobile/src/app/(app)/_layout.tsx
+--- a/apps/mobile/src/app/(app)/_layout.tsx	2026-12-25 11:28:44.753601459 +0000
++++ b/apps/mobile/src/app/(app)/_layout.tsx	2026-12-25 11:28:44.760196634 +0000
+@@ -1 +1,14 @@
+-export { default } from "../../navigation/AppNavigator";
++import CustomerDataGate from "../../components/common/CustomerDataGate";
++import SessionGate from "../../components/common/SessionGate";
++import AppNavigator from "../../navigation/AppNavigator";
++
++/** Every tab requires a validated session and loaded account data. */
++export default function AppLayout() {
++  return (
++    <SessionGate>
++      <CustomerDataGate>
++        <AppNavigator />
++      </CustomerDataGate>
++    </SessionGate>
++  );
++}
+diff -ruN -x node_modules a/apps/mobile/src/app/index.tsx b/apps/mobile/src/app/index.tsx
+--- a/apps/mobile/src/app/index.tsx	2026-12-25 11:28:44.754192859 +0000
++++ b/apps/mobile/src/app/index.tsx	2026-12-25 11:28:44.760121726 +0000
+@@ -1,17 +1,33 @@
+-import { useRouter } from "expo-router";
++import { Redirect, useRouter } from "expo-router";
++import { useEffect } from "react";
++import { SessionUnreachable } from "../components/common/SessionGate";
++import LoadingScreen from "../components/common/LoadingScreen";
+ import LoginScreen from "../screens/LoginScreen";
+-import { lookupAccount, requestOtp, saveToken, verifyOtp } from "../services/api";
++import { lookupAccount, requestOtp, verifyOtp } from "../services/api";
++import { sessionStore, useSession } from "../services/session";
+ 
+ export default function Index() {
+   const router = useRouter();
++  const { status, message } = useSession();
++
++  useEffect(() => {
++    sessionStore.ensureRestored();
++  }, []);
++
++  if (status === "restoring") return <LoadingScreen message="Checking your session…" />;
++  if (status === "unreachable") return <SessionUnreachable message={message} />;
++  if (status === "authenticated") return <Redirect href="/dashboard" />;
++
+   return (
+     <LoginScreen
+       onLookupAccount={lookupAccount}
+-      onRequestOtp={async (r) => { await requestOtp(r); }}
++      onRequestOtp={async (req) => {
++        await requestOtp(req);
++      }}
+       onVerifyOtp={async (req, code) => {
+         const r = await verifyOtp(req, code);
+         if (r.status === "approved") {
+-          await saveToken(r.token);
++          await sessionStore.signIn(r.token); // validated with /auth/me before it is kept
+           router.replace("/dashboard");
+         }
+         return { status: r.status };
+diff -ruN -x node_modules a/apps/mobile/src/app/service/_layout.tsx b/apps/mobile/src/app/service/_layout.tsx
+--- a/apps/mobile/src/app/service/_layout.tsx	2026-12-25 11:28:44.753682404 +0000
++++ b/apps/mobile/src/app/service/_layout.tsx	2026-12-25 11:28:44.760218422 +0000
+@@ -1,6 +1,14 @@
+ import { Stack } from "expo-router";
++import CustomerDataGate from "../../components/common/CustomerDataGate";
++import SessionGate from "../../components/common/SessionGate";
+ 
+-/** Full-screen stack above the tabs, so the floating tab bar is hidden on these screens. */
++/** Full-screen stack above the tabs. Every service route requires a validated session. */
+ export default function ServiceLayout() {
+-  return <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }} />;
++  return (
++    <SessionGate>
++      <CustomerDataGate>
++        <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }} />
++      </CustomerDataGate>
++    </SessionGate>
++  );
+ }
+diff -ruN -x node_modules a/apps/mobile/src/components/common/CustomerDataGate.tsx b/apps/mobile/src/components/common/CustomerDataGate.tsx
+--- a/apps/mobile/src/components/common/CustomerDataGate.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/src/components/common/CustomerDataGate.tsx	2026-12-25 11:28:44.760367767 +0000
+@@ -0,0 +1,29 @@
++import { ReactNode, useEffect } from "react";
++import { customerStore, useCustomerError, useCustomerStatus } from "../../services/customerStore";
++import { notificationStore } from "../../services/notificationStore";
++import AppButton from "./AppButton";
++import GateMessage from "./GateMessage";
++import LoadingScreen from "./LoadingScreen";
++
++/** Loads the signed-in customer's account data before any account screen renders. */
++export default function CustomerDataGate({ children }: { children: ReactNode }) {
++  const status = useCustomerStatus();
++  const error = useCustomerError();
++
++  useEffect(() => {
++    if (status === "idle") {
++      void customerStore.load();
++      void notificationStore.load();
++    }
++  }, [status]);
++
++  if (status === "idle" || status === "loading") return <LoadingScreen message="Loading your account…" />;
++  if (status === "error") {
++    return (
++      <GateMessage title="Could not load your account" message={error ?? "Please try again."}>
++        <AppButton label="Try again" onPress={() => customerStore.load()} />
++      </GateMessage>
++    );
++  }
++  return <>{children}</>;
++}
+diff -ruN -x node_modules a/apps/mobile/src/components/common/GateMessage.tsx b/apps/mobile/src/components/common/GateMessage.tsx
+--- a/apps/mobile/src/components/common/GateMessage.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/src/components/common/GateMessage.tsx	2026-12-25 11:28:44.760345817 +0000
+@@ -0,0 +1,20 @@
++import { ReactNode } from "react";
++import { StyleSheet, Text, View } from "react-native";
++import { COLORS } from "../../constants/colors";
++
++export default function GateMessage({ title, message, children }: { title: string; message: string; children?: ReactNode }) {
++  return (
++    <View style={styles.wrap}>
++      <Text style={styles.title}>{title}</Text>
++      <Text style={styles.text}>{message}</Text>
++      <View style={styles.actions}>{children}</View>
++    </View>
++  );
++}
++
++const styles = StyleSheet.create({
++  wrap: { flex: 1, backgroundColor: COLORS.bg, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 },
++  title: { color: COLORS.text, fontSize: 20, fontWeight: "800", textAlign: "center" },
++  text: { color: COLORS.textDim, fontSize: 15, lineHeight: 21, textAlign: "center" },
++  actions: { alignSelf: "stretch", gap: 10, marginTop: 8 },
++});
+diff -ruN -x node_modules a/apps/mobile/src/components/common/SessionGate.tsx b/apps/mobile/src/components/common/SessionGate.tsx
+--- a/apps/mobile/src/components/common/SessionGate.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/src/components/common/SessionGate.tsx	2026-12-25 11:28:44.760354661 +0000
+@@ -0,0 +1,33 @@
++import { Redirect } from "expo-router";
++import { ReactNode, useEffect } from "react";
++import { sessionStore, useSession } from "../../services/session";
++import AppButton from "./AppButton";
++import GateMessage from "./GateMessage";
++import LoadingScreen from "./LoadingScreen";
++
++/** Shown when the server cannot be reached while checking the stored session. */
++export function SessionUnreachable({ message }: { message: string | null }) {
++  return (
++    <GateMessage title="Cannot check your session" message={message ?? "Check your connection and try again."}>
++      <AppButton label="Try again" onPress={() => sessionStore.retry()} />
++      <AppButton label="Sign out" variant="outline" onPress={() => sessionStore.signOut()} />
++    </GateMessage>
++  );
++}
++
++/**
++ * Wraps every authenticated route. Renders children only for a session that the API
++ * (/auth/me) has accepted. Hiding routes is a convenience: the API enforces access.
++ */
++export default function SessionGate({ children }: { children: ReactNode }) {
++  const { status, message } = useSession();
++
++  useEffect(() => {
++    sessionStore.ensureRestored();
++  }, []);
++
++  if (status === "restoring") return <LoadingScreen message="Checking your session…" />;
++  if (status === "unreachable") return <SessionUnreachable message={message} />;
++  if (status === "unauthenticated") return <Redirect href="/" />;
++  return <>{children}</>;
++}
+diff -ruN -x node_modules a/apps/mobile/src/components/notifications/NotificationPreferencesModal.tsx b/apps/mobile/src/components/notifications/NotificationPreferencesModal.tsx
+--- a/apps/mobile/src/components/notifications/NotificationPreferencesModal.tsx	2026-12-25 11:28:44.756149870 +0000
++++ b/apps/mobile/src/components/notifications/NotificationPreferencesModal.tsx	2026-12-25 11:28:44.760701699 +0000
+@@ -46,7 +46,7 @@
+           })}
+ 
+           <Text style={styles.note}>
+-            Prototype note: these choices are saved on this device. Push notifications and SMS alerts are not connected yet.
++            Choose which updates you want to receive.
+           </Text>
+         </Pressable>
+       </Pressable>
+diff -ruN -x node_modules a/apps/mobile/src/components/services/OtpModal.tsx b/apps/mobile/src/components/services/OtpModal.tsx
+--- a/apps/mobile/src/components/services/OtpModal.tsx	2026-12-25 11:28:44.755266454 +0000
++++ b/apps/mobile/src/components/services/OtpModal.tsx	2026-12-25 11:28:44.760531259 +0000
+@@ -1,7 +1,6 @@
+ import { useEffect, useState } from "react";
+ import { Modal, StyleSheet, Text, TextInput, View } from "react-native";
+ import { COLORS } from "../../constants/colors";
+-import { DEMO_OTP } from "../../constants/serviceOptions";
+ import AppButton from "../common/AppButton";
+ 
+ interface Props {
+@@ -11,7 +10,7 @@
+   onCancel: () => void;
+ }
+ 
+-/** Simulated verification step shown before a phone number can be changed. */
++/** Verification step shown before a phone number can be changed. */
+ export default function OtpModal({ visible, phoneLabel, onVerify, onCancel }: Props) {
+   const [code, setCode] = useState("");
+   const [busy, setBusy] = useState(false);
+@@ -46,7 +45,6 @@
+           <Text style={styles.text}>
+             Enter the 6-digit code sent to <Text style={styles.bold}>{phoneLabel}</Text>.
+           </Text>
+-          <Text style={styles.demo}>Demonstration: use code {DEMO_OTP}. No SMS is sent.</Text>
+ 
+           <TextInput
+             value={code}
+@@ -77,7 +75,6 @@
+   title: { color: COLORS.text, fontSize: 18, fontWeight: "800" },
+   text: { color: COLORS.textDim, fontSize: 14, lineHeight: 20 },
+   bold: { color: COLORS.text, fontWeight: "800" },
+-  demo: { color: COLORS.warning, fontSize: 12.5, fontWeight: "700" },
+   input: {
+     backgroundColor: COLORS.fieldBg,
+     borderWidth: 1.5,
+diff -ruN -x node_modules a/apps/mobile/src/components/services/OwnerOnly.tsx b/apps/mobile/src/components/services/OwnerOnly.tsx
+--- a/apps/mobile/src/components/services/OwnerOnly.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/src/components/services/OwnerOnly.tsx	2026-12-25 11:28:44.760591991 +0000
+@@ -0,0 +1,18 @@
++import { ReactNode } from "react";
++import { useCustomerStore } from "../../services/customerStore";
++import Notice from "./Notice";
++import ServiceScreenLayout from "./ServiceScreenLayout";
++
++/**
++ * Tenants see a clear message instead of a form they cannot use. This is only for
++ * clarity: the API rejects tenant requests to owner-only operations with 403.
++ */
++export default function OwnerOnly({ title, action, children }: { title: string; action: string; children: ReactNode }) {
++  const { customer } = useCustomerStore();
++  if (customer.role === "owner") return <>{children}</>;
++  return (
++    <ServiceScreenLayout title={title} subtitle="Account owner only">
++      <Notice tone="info">{`Only the account owner can ${action}. Ask the owner of account ${customer.accountNumber} to do this.`}</Notice>
++    </ServiceScreenLayout>
++  );
++}
+diff -ruN -x node_modules a/apps/mobile/src/components/services/SuccessView.tsx b/apps/mobile/src/components/services/SuccessView.tsx
+--- a/apps/mobile/src/components/services/SuccessView.tsx	2026-12-25 11:28:44.755470909 +0000
++++ b/apps/mobile/src/components/services/SuccessView.tsx	2026-12-25 11:28:44.760569975 +0000
+@@ -3,7 +3,6 @@
+ import { Animated, StyleSheet, Text, View } from "react-native";
+ import { COLORS } from "../../constants/colors";
+ import AppButton from "../common/AppButton";
+-import Notice from "./Notice";
+ import SummaryRows, { SummaryRow } from "./SummaryRows";
+ 
+ interface Props {
+@@ -12,8 +11,6 @@
+   referenceLabel: string;
+   reference: string;
+   rows?: SummaryRow[];
+-  /** Shown as a warning banner, e.g. "Simulated transaction". */
+-  demoNote?: string;
+   extra?: { label: string; value: string };
+   primaryLabel: string;
+   onPrimary: () => void;
+@@ -27,7 +24,6 @@
+   referenceLabel,
+   reference,
+   rows,
+-  demoNote,
+   extra,
+   primaryLabel,
+   onPrimary,
+@@ -71,12 +67,6 @@
+         </View>
+       ) : null}
+ 
+-      {demoNote ? (
+-        <View style={styles.full}>
+-          <Notice tone="warning">{demoNote}</Notice>
+-        </View>
+-      ) : null}
+-
+       <View style={styles.actions}>
+         <AppButton label={primaryLabel} onPress={onPrimary} />
+         {secondaryLabel && onSecondary ? <AppButton label={secondaryLabel} variant="outline" onPress={onSecondary} /> : null}
+diff -ruN -x node_modules a/apps/mobile/src/constants/config.ts b/apps/mobile/src/constants/config.ts
+--- a/apps/mobile/src/constants/config.ts	2026-12-25 11:28:44.756305818 +0000
++++ b/apps/mobile/src/constants/config.ts	2026-12-25 11:28:44.760727551 +0000
+@@ -1,11 +1,18 @@
+ import { Platform } from "react-native";
+ 
+-// Real phone: set EXPO_PUBLIC_API_URL=http://<your-PC-LAN-IP>:4000 in apps/mobile/.env
+-// Android emulator reaches your PC at 10.0.2.2.
+-export const API_URL =
+-  process.env.EXPO_PUBLIC_API_URL ??
+-  (Platform.OS === "android" ? "http://10.0.2.2:4000" : "http://localhost:4000");
++/**
++ * Base URL of the customer API INCLUDING its version prefix, without a trailing slash.
++ * Example: EXPO_PUBLIC_API_URL=http://192.168.1.20:1999/api/v1
++ * Production builds must set it. There is no fallback outside development.
++ */
++const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
++const devFallback = Platform.OS === "android" ? "http://10.0.2.2:1999/api/v1" : "http://localhost:1999/api/v1";
+ 
+-// Dashboard uses mock data until the backend endpoints exist.
+-// Set EXPO_PUBLIC_USE_MOCK=false in apps/mobile/.env to call the real API.
+-export const USE_MOCK_DATA = process.env.EXPO_PUBLIC_USE_MOCK !== "false";
++export const API_URL: string = fromEnv ? fromEnv : __DEV__ ? devFallback : "";
++export const API_CONFIGURED: boolean = API_URL.length > 0;
++
++/**
++ * Mock data is OFF unless a development build explicitly opts in with
++ * EXPO_PUBLIC_USE_MOCK=true. It can never be enabled in a production build.
++ */
++export const USE_MOCK_DATA: boolean = __DEV__ && process.env.EXPO_PUBLIC_USE_MOCK === "true";
+diff -ruN -x node_modules a/apps/mobile/src/constants/consumption.ts b/apps/mobile/src/constants/consumption.ts
+--- a/apps/mobile/src/constants/consumption.ts	2026-12-25 11:28:44.756390282 +0000
++++ b/apps/mobile/src/constants/consumption.ts	2026-12-25 11:28:44.760750241 +0000
+@@ -1,6 +1,6 @@
+ import { Period } from "../types/consumption.types";
+ 
+-/** Demonstration household goal. A real goal can come from the account settings. */
++/** Household goal used by the development mock data. Real goals come from the API. */
+ export const DAILY_GOAL_LITRES = 750;
+ 
+ /** Litres used between midnight and 5am above which we warn about a possible leak. */
+diff -ruN -x node_modules a/apps/mobile/src/constants/serviceOptions.ts b/apps/mobile/src/constants/serviceOptions.ts
+--- a/apps/mobile/src/constants/serviceOptions.ts	2026-12-25 11:28:44.756350231 +0000
++++ b/apps/mobile/src/constants/serviceOptions.ts	2026-12-25 11:28:44.760738515 +0000
+@@ -34,9 +34,6 @@
+ export const MIN_PAYMENT = 1;
+ export const MAX_CREDIT_PURCHASE = 5000;
+ 
+-/** The one-time code accepted by the simulated phone verification. */
+-export const DEMO_OTP = "123456";
+-
+ export interface PaymentMethodOption {
+   id: PaymentMethod;
+   label: string;
+@@ -69,8 +66,8 @@
+   },
+   {
+     id: "bank",
+-    label: "Bank payment (demonstration)",
+-    description: "Simulated bank transfer",
++    label: "Bank payment",
++    description: "Pay from your bank account",
+     icon: "business-outline",
+     color: COLORS.primary,
+     bg: COLORS.infoBg,
+diff -ruN -x node_modules a/apps/mobile/src/data/mockCustomer.ts b/apps/mobile/src/data/mockCustomer.ts
+--- a/apps/mobile/src/data/mockCustomer.ts	2026-12-25 11:28:44.756600593 +0000
++++ b/apps/mobile/src/data/mockCustomer.ts	2026-12-25 11:28:44.760791513 +0000
+@@ -1,6 +1,6 @@
+ import { Customer } from "../types/services.types";
+ 
+-// Fictional customer. Align these values with your dashboard mock if you change them.
++// Development-only mock (EXPO_PUBLIC_USE_MOCK=true in a development build).
+ export const mockCustomer: Customer = {
+   fullName: "John Doe",
+   phone: "971234567",
+@@ -9,6 +9,7 @@
+   accountNumber: "NW-2026-001",
+   meterNumber: "0123456789",
+   accountType: "postpaid",
++  role: "owner",
+   waterCreditM3: 14.5,
+-  tariffPerM3: 9.5, // demonstration tariff, not an official rate
++  tariffPerM3: 9.5,
+ };
+diff -ruN -x node_modules a/apps/mobile/src/screens/ConsumptionScreen.tsx b/apps/mobile/src/screens/ConsumptionScreen.tsx
+--- a/apps/mobile/src/screens/ConsumptionScreen.tsx	2026-12-25 11:28:44.757546972 +0000
++++ b/apps/mobile/src/screens/ConsumptionScreen.tsx	2026-12-25 11:28:44.761204750 +0000
+@@ -195,7 +195,7 @@
+             bg="#E8F7EE"
+             value={formatCurrency(estimatedCharge)}
+             label="Est. charge"
+-            sub="Demo tariff"
++            sub="Estimate"
+           />
+         )}
+       </View>
+@@ -215,7 +215,7 @@
+       <TipsCard tips={tips} />
+ 
+       <Text style={styles.footnote}>
+-        Demonstration data. Real readings will come from your meter once the system is connected.
++        Usage is based on the readings recorded for your meter.
+       </Text>
+     </ServiceScreenLayout>
+   );
+diff -ruN -x node_modules a/apps/mobile/src/screens/ProfileScreen.tsx b/apps/mobile/src/screens/ProfileScreen.tsx
+--- a/apps/mobile/src/screens/ProfileScreen.tsx	2026-12-25 11:28:44.757077300 +0000
++++ b/apps/mobile/src/screens/ProfileScreen.tsx	2026-12-25 11:28:44.761102583 +0000
+@@ -6,7 +6,7 @@
+ import LoadingScreen from "../components/common/LoadingScreen";
+ import { COLORS } from "../constants/colors";
+ import { getDashboard } from "../services/accountService";
+-import { clearToken } from "../services/api";
++import { sessionStore } from "../services/session";
+ import { DashboardData } from "../types/dashboard.types";
+ 
+ function Row({ label, value }: { label: string; value?: string }) {
+@@ -28,7 +28,7 @@
+   }, []);
+ 
+   const logout = async () => {
+-    await clearToken();
++    await sessionStore.signOut();
+     router.replace("/");
+   };
+ 
+diff -ruN -x node_modules a/apps/mobile/src/screens/ServicesScreen.tsx b/apps/mobile/src/screens/ServicesScreen.tsx
+--- a/apps/mobile/src/screens/ServicesScreen.tsx	2026-12-25 11:28:44.757119113 +0000
++++ b/apps/mobile/src/screens/ServicesScreen.tsx	2026-12-25 11:28:44.761111109 +0000
+@@ -1,10 +1,8 @@
+-import { Ionicons } from "@expo/vector-icons";
+ import { useRouter } from "expo-router";
+-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
++import { ScrollView, StyleSheet, View } from "react-native";
+ import AppHeader from "../components/common/AppHeader";
+ import ServiceCard from "../components/services/ServiceCard";
+ import { COLORS } from "../constants/colors";
+-import { customerStore, useCustomerStore } from "../services/customerStore";
+ 
+ const SERVICES = [
+   { label: "Make Payment", icon: "card-outline", route: "/service/make-payment" },
+@@ -17,29 +15,10 @@
+ 
+ export default function ServicesScreen() {
+   const router = useRouter();
+-  const { customer } = useCustomerStore();
+-  const prepaid = customer.accountType === "prepaid";
+-
+-  // Demonstration control: switch between prepaid and postpaid to show both flows.
+-  const toggleType = () => customerStore.setAccountType(prepaid ? "postpaid" : "prepaid");
+ 
+   return (
+     <View style={styles.flex}>
+-      <AppHeader
+-        title="Services"
+-        subtitle="What would you like to do?"
+-        right={
+-          <Pressable
+-            onPress={toggleType}
+-            accessibilityRole="button"
+-            accessibilityLabel={`Account type ${prepaid ? "prepaid" : "postpaid"}. Tap to switch (demo).`}
+-            style={({ pressed }) => [styles.pill, pressed && { opacity: 0.8 }]}
+-          >
+-            <Ionicons name="swap-horizontal" size={14} color={COLORS.white} />
+-            <Text style={styles.pillText}>{prepaid ? "Prepaid" : "Postpaid"}</Text>
+-          </Pressable>
+-        }
+-      />
++      <AppHeader title="Services" subtitle="What would you like to do?" />
+ 
+       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+         <View style={styles.grid}>
+@@ -47,8 +26,6 @@
+             <ServiceCard key={s.label} label={s.label} icon={s.icon} onPress={() => router.push(s.route)} />
+           ))}
+         </View>
+-
+-        <Text style={styles.footnote}>Prototype with simulated data. Tap the account type pill to switch views.</Text>
+       </ScrollView>
+     </View>
+   );
+@@ -58,17 +35,4 @@
+   flex: { flex: 1, backgroundColor: COLORS.bg },
+   content: { padding: 16, paddingTop: 22, paddingBottom: 130 }, // space for the floating tab bar
+   grid: { flexDirection: "row", flexWrap: "wrap", gap: 14 },
+-  pill: {
+-    flexDirection: "row",
+-    alignItems: "center",
+-    gap: 6,
+-    backgroundColor: "rgba(255,255,255,0.2)",
+-    borderWidth: 1,
+-    borderColor: "rgba(255,255,255,0.4)",
+-    paddingHorizontal: 12,
+-    paddingVertical: 7,
+-    borderRadius: 999,
+-  },
+-  pillText: { color: COLORS.white, fontSize: 12.5, fontWeight: "800" },
+-  footnote: { textAlign: "center", color: COLORS.textFaint, fontSize: 12, marginTop: 22 },
+ });
+diff -ruN -x node_modules a/apps/mobile/src/screens/services/MakePaymentScreen.tsx b/apps/mobile/src/screens/services/MakePaymentScreen.tsx
+--- a/apps/mobile/src/screens/services/MakePaymentScreen.tsx	2026-12-25 11:28:44.757212761 +0000
++++ b/apps/mobile/src/screens/services/MakePaymentScreen.tsx	2026-12-25 11:28:44.761136752 +0000
+@@ -6,6 +6,7 @@
+ import AccountSummaryCard from "../../components/services/AccountSummaryCard";
+ import FormField from "../../components/services/FormField";
+ import Notice from "../../components/services/Notice";
++import OwnerOnly from "../../components/services/OwnerOnly";
+ import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
+ import SuccessView from "../../components/services/SuccessView";
+ import SummaryRows from "../../components/services/SummaryRows";
+@@ -17,7 +18,7 @@
+   QUICK_CREDIT_AMOUNTS,
+ } from "../../constants/serviceOptions";
+ import { customerStore, useCustomerStore } from "../../services/customerStore";
+-import { simulatePayment } from "../../services/simulatedApi";
++import { createPayment } from "../../services/customerApi";
+ import { PaymentMethod, PaymentResult } from "../../types/services.types";
+ import { round2, totalOutstanding } from "../../utils/billing";
+ import { formatCurrency } from "../../utils/formatCurrency";
+@@ -27,7 +28,7 @@
+ type Step = "form" | "review" | "success";
+ type Errors = { amount?: string; method?: string; payer?: string };
+ 
+-export default function MakePaymentScreen() {
++function MakePaymentFlow() {
+   const router = useRouter();
+   const params = useLocalSearchParams<{ amount?: string }>();
+   const { customer, bills } = useCustomerStore();
+@@ -97,21 +98,17 @@
+     setFailure(null);
+     try {
+       const kind = prepaid ? "credit" : "bill";
+-      const res = await simulatePayment(
+-        { amount, method, kind, payerNumber: isMobileMoney ? normalizePhone(payer) : undefined },
+-        customer.tariffPerM3,
+-      );
+-      customerStore.recordPayment({
+-        id: res.reference,
+-        reference: res.reference,
+-        kind,
++      const res = await createPayment({
+         amount,
+         method,
+-        date: res.date,
+-        status: "completed",
+-        creditM3: res.creditM3,
+-        token: res.token,
++        kind,
++        payerNumber: isMobileMoney ? normalizePhone(payer) : undefined,
+       });
++      if (res.status === "failed") {
++        setFailure(res.message ?? "The payment was not completed.");
++        return;
++      }
++      await customerStore.refresh();
+       setResult(res);
+       setStep("success");
+     } catch (e) {
+@@ -123,30 +120,38 @@
+ 
+   /* ------------------------------ Success ------------------------------ */
+   if (step === "success" && result && methodOption) {
++    const confirmed = result.status === "completed";
+     const rows = [
+       { label: "Amount", value: formatCurrency(amount), strong: true },
+       { label: "Method", value: methodOption.label },
+       { label: "Date", value: formatDateTime(result.date) },
+-      prepaid
+-        ? { label: "Water credit added", value: `${result.creditM3 ?? 0} m³` }
+-        : { label: "Remaining balance", value: formatCurrency(outstanding) },
+-      prepaid ? { label: "New credit balance", value: `${customer.waterCreditM3} m³` } : null,
++      confirmed ? null : { label: "Status", value: "Waiting for confirmation" },
++      confirmed && prepaid ? { label: "Water credit added", value: `${result.creditM3 ?? 0} m³` } : null,
++      confirmed && prepaid ? { label: "New credit balance", value: `${customer.waterCreditM3} m³` } : null,
++      confirmed && !prepaid ? { label: "Remaining balance", value: formatCurrency(outstanding) } : null,
+     ].filter((r): r is { label: string; value: string; strong?: boolean } => r !== null);
+ 
+     return (
+       <ServiceScreenLayout title={screenTitle} subtitle="Payment complete" onBack={() => router.replace("/services")}>
+         <SuccessView
+-          title={prepaid ? "Credit purchase recorded" : "Payment recorded"}
++          title={
++            confirmed
++              ? prepaid
++                ? "Credit purchase complete"
++                : "Payment complete"
++              : "Payment started"
++          }
+           message={
+-            prepaid
+-              ? "Your simulated water credit has been added to the demonstration account."
+-              : "Your simulated payment has been applied to your demonstration account."
++            confirmed
++              ? prepaid
++                ? "Your water credit has been added to your account."
++                : "Your payment has been applied to your account."
++              : result.message ?? "We are waiting for your payment provider to confirm. Your balance will update once it is confirmed."
+           }
+           referenceLabel="TRANSACTION REFERENCE"
+           reference={result.reference}
+-          extra={result.token ? { label: "DEMONSTRATION CREDIT TOKEN", value: result.token } : undefined}
++          extra={result.token ? { label: "WATER CREDIT TOKEN", value: result.token } : undefined}
+           rows={rows}
+-          demoNote="Simulated transaction. No real money was moved and no real meter token was issued."
+           primaryLabel="Back to Services"
+           onPrimary={() => router.replace("/services")}
+           secondaryLabel={prepaid ? "View purchases" : "View bills"}
+@@ -162,7 +167,7 @@
+       <ServiceScreenLayout
+         title="Payment summary"
+         subtitle="Check the details before you confirm"
+-        busyMessage={busy ? "Processing payment (simulated)…" : null}
++        busyMessage={busy ? "Processing your payment…" : null}
+         onBack={() => setStep("form")}
+       >
+         {failure ? <Notice tone="danger">{`Payment failed. ${failure}`}</Notice> : null}
+@@ -182,8 +187,6 @@
+           ]}
+         />
+ 
+-        <Notice tone="warning">This is a prototype. Confirming will simulate a payment only.</Notice>
+-
+         <View style={{ gap: 10 }}>
+           <AppButton label={failure ? "Try again" : "Confirm payment"} onPress={confirm} loading={busy} />
+           <AppButton label="Edit details" variant="outline" onPress={() => setStep("form")} disabled={busy} />
+@@ -202,7 +205,7 @@
+           <Text style={styles.balanceLabel}>Current water credit</Text>
+           <Text style={styles.balanceValue}>{customer.waterCreditM3} m³</Text>
+           <Text style={styles.balanceNote}>
+-            Credit purchases are separate from bill payments. Demonstration tariff: {formatCurrency(customer.tariffPerM3)} per m³.
++            Credit purchases are separate from bill payments. Tariff: {formatCurrency(customer.tariffPerM3)} per m³.
+           </Text>
+         </View>
+       ) : (
+@@ -289,14 +292,10 @@
+           placeholder="97 123 4567"
+           maxLength={13}
+           error={errors.payer}
+-          hint="A mobile money prompt would be sent to this number. Demonstration: numbers ending in 00 are declined."
++          hint="Enter the number of your mobile money wallet."
+         />
+       ) : null}
+ 
+-      {method === "bank" ? (
+-        <Notice tone="info">Demonstration option only. No bank account is contacted and no transfer is made.</Notice>
+-      ) : null}
+-
+       <AppButton label="Continue" onPress={goReview} />
+     </ServiceScreenLayout>
+   );
+@@ -353,3 +352,11 @@
+   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.primary },
+   error: { color: COLORS.danger, fontSize: 12.5, fontWeight: "600" },
+ });
++
++export default function MakePaymentScreen() {
++  return (
++    <OwnerOnly title="Make Payment" action="make payments">
++      <MakePaymentFlow />
++    </OwnerOnly>
++  );
++}
+diff -ruN -x node_modules a/apps/mobile/src/screens/services/ReportLeakScreen.tsx b/apps/mobile/src/screens/services/ReportLeakScreen.tsx
+--- a/apps/mobile/src/screens/services/ReportLeakScreen.tsx	2026-12-25 11:28:44.757310563 +0000
++++ b/apps/mobile/src/screens/services/ReportLeakScreen.tsx	2026-12-25 11:28:44.761151229 +0000
+@@ -11,7 +11,7 @@
+ import UploadBox from "../../components/services/UploadBox";
+ import { LEAK_TYPES } from "../../constants/serviceOptions";
+ import { useCustomerStore } from "../../services/customerStore";
+-import { submitLeakReport } from "../../services/simulatedApi";
++import { submitLeakReport } from "../../services/customerApi";
+ import { PickedFile, SubmissionResult } from "../../types/services.types";
+ import { formatDateTime } from "../../utils/formatDateTime";
+ import { isValidPhone, normalizePhone } from "../../utils/validation";
+@@ -106,7 +106,7 @@
+       <ServiceScreenLayout title="Report a Leak" subtitle="Report received" onBack={() => router.replace("/services")}>
+         <SuccessView
+           title="Leak report submitted"
+-          message="Thank you for reporting. In the live system, a technician would be assigned to check the leak."
++          message="Thank you for reporting. A technician will be assigned to check the leak."
+           referenceLabel="REPORT REFERENCE"
+           reference={result.reference}
+           rows={[
+@@ -115,7 +115,6 @@
+             { label: "Photo attached", value: photos.length > 0 ? "Yes" : "No" },
+             { label: "Submitted", value: formatDateTime(result.submittedAt) },
+           ]}
+-          demoNote="Demonstration reference. This report was not sent to a real system."
+           primaryLabel="Back to Services"
+           onPrimary={() => router.replace("/services")}
+         />
+diff -ruN -x node_modules a/apps/mobile/src/screens/services/SubmitComplaintScreen.tsx b/apps/mobile/src/screens/services/SubmitComplaintScreen.tsx
+--- a/apps/mobile/src/screens/services/SubmitComplaintScreen.tsx	2026-12-25 11:28:44.757354164 +0000
++++ b/apps/mobile/src/screens/services/SubmitComplaintScreen.tsx	2026-12-25 11:28:44.761162141 +0000
+@@ -8,7 +8,7 @@
+ import SuccessView from "../../components/services/SuccessView";
+ import { COMPLAINT_CATEGORIES } from "../../constants/serviceOptions";
+ import { useCustomerStore } from "../../services/customerStore";
+-import { submitComplaint } from "../../services/simulatedApi";
++import { submitComplaint } from "../../services/customerApi";
+ import { SubmissionResult } from "../../types/services.types";
+ import { formatDateTime } from "../../utils/formatDateTime";
+ import { isValidPhone, normalizePhone } from "../../utils/validation";
+@@ -22,7 +22,6 @@
+   const [category, setCategory] = useState("");
+   const [subject, setSubject] = useState("");
+   const [description, setDescription] = useState("");
+-  const [account, setAccount] = useState(customer.accountNumber);
+   const [phone, setPhone] = useState(customer.phone);
+   const [errors, setErrors] = useState<Errors>({});
+   const [busy, setBusy] = useState(false);
+@@ -36,7 +35,6 @@
+     if (!category) next.category = "Choose a complaint category.";
+     if (subject.trim().length < 5) next.subject = "Enter a short subject (at least 5 characters).";
+     if (description.trim().length < 20) next.description = "Describe the problem in at least 20 characters.";
+-    if (account.trim().length < 3) next.account = "Enter your account number.";
+     if (!isValidPhone(phone)) next.phone = "Enter a valid 9-digit mobile number.";
+     setErrors(next);
+     return Object.keys(next).length === 0;
+@@ -52,7 +50,6 @@
+           category,
+           subject: subject.trim(),
+           description: description.trim(),
+-          accountNumber: account.trim(),
+           contactNumber: normalizePhone(phone),
+         }),
+       );
+@@ -68,16 +65,15 @@
+       <ServiceScreenLayout title="Submit Complaint" subtitle="Complaint received" onBack={() => router.replace("/services")}>
+         <SuccessView
+           title="Complaint submitted"
+-          message="Thank you. In the live system, Nkana Water staff would review your complaint and contact you."
++          message="Thank you. Nkana Water staff will review your complaint and contact you."
+           referenceLabel="COMPLAINT REFERENCE"
+           reference={result.reference}
+           rows={[
+             { label: "Category", value: category },
+             { label: "Subject", value: subject.trim() },
+-            { label: "Account", value: account.trim() },
++            { label: "Account", value: customer.accountNumber },
+             { label: "Submitted", value: formatDateTime(result.submittedAt) },
+           ]}
+-          demoNote="Demonstration reference. This complaint was not sent to a real system."
+           primaryLabel="Back to Services"
+           onPrimary={() => router.replace("/services")}
+         />
+@@ -131,16 +127,7 @@
+         hint={`${description.length}/600`}
+       />
+ 
+-      <FormField
+-        label="Account number"
+-        value={account}
+-        onChangeText={(v) => {
+-          setAccount(v.toUpperCase());
+-          clear("account");
+-        }}
+-        autoCapitalize="characters"
+-        error={errors.account}
+-      />
++      <FormField label="Account number" value={customer.accountNumber} locked />
+ 
+       <FormField
+         label="Contact number"
+diff -ruN -x node_modules a/apps/mobile/src/screens/services/UpdateProfileScreen.tsx b/apps/mobile/src/screens/services/UpdateProfileScreen.tsx
+--- a/apps/mobile/src/screens/services/UpdateProfileScreen.tsx	2026-12-25 11:28:44.757402554 +0000
++++ b/apps/mobile/src/screens/services/UpdateProfileScreen.tsx	2026-12-25 11:28:44.761171532 +0000
+@@ -3,14 +3,15 @@
+ import FormField from "../../components/services/FormField";
+ import Notice from "../../components/services/Notice";
+ import OtpModal from "../../components/services/OtpModal";
++import OwnerOnly from "../../components/services/OwnerOnly";
+ import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
+-import { confirmPhoneChange, requestPhoneChangeOtp } from "../../services/simulatedApi";
++import { confirmPhoneChange, requestPhoneChangeOtp, updateContactDetails } from "../../services/customerApi";
+ import { customerStore, useCustomerStore } from "../../services/customerStore";
+ import { formatPhone, isValidEmail, isValidPhone, normalizePhone } from "../../utils/validation";
+ 
+ type Errors = Partial<Record<"phone" | "email" | "address", string>>;
+ 
+-export default function UpdateProfileScreen() {
++function UpdateProfileForm() {
+   const { customer } = useCustomerStore();
+ 
+   const [phone, setPhone] = useState(customer.phone);
+@@ -22,8 +23,10 @@
+   const [saved, setSaved] = useState(false);
+   const [failure, setFailure] = useState<string | null>(null);
+ 
+-  const phoneChanged = normalizePhone(phone) !== customer.phone;
+-  const dirty = phoneChanged || email.trim() !== customer.email || address.trim() !== customer.address;
++  const newPhone = normalizePhone(phone);
++  const phoneChanged = newPhone !== customer.phone;
++  const detailsChanged = email.trim() !== customer.email || address.trim() !== customer.address;
++  const dirty = phoneChanged || detailsChanged;
+ 
+   const touch = (key?: keyof Errors) => {
+     setSaved(false);
+@@ -40,39 +43,26 @@
+     return Object.keys(next).length === 0;
+   };
+ 
+-  const commit = () => {
+-    customerStore.updateContact({
+-      phone: normalizePhone(phone),
+-      email: email.trim(),
+-      address: address.trim(),
+-    });
+-    setPhone(normalizePhone(phone));
+-    setSaved(true);
+-  };
+-
+   const save = async () => {
+     setSaved(false);
+     setFailure(null);
+     if (!validate()) return;
+ 
+-    if (phoneChanged) {
+-      // Changing the registered mobile number needs verification (it is used to log in).
+-      try {
+-        setBusy(true);
+-        await requestPhoneChangeOtp(normalizePhone(phone));
+-        setOtpOpen(true);
+-      } catch {
+-        setFailure("We could not send a verification code. Try again.");
+-      } finally {
+-        setBusy(false);
+-      }
+-      return;
+-    }
+-
+     try {
+       setBusy(true);
+-      await new Promise<void>((r) => setTimeout(r, 700)); // simulated save
+-      commit();
++      // Email and address are saved straight away.
++      if (detailsChanged) {
++        customerStore.applyProfile(await updateContactDetails({ email: email.trim(), address: address.trim() }));
++      }
++      // The phone number is also the sign-in number, so it needs a code sent to the NEW number.
++      if (phoneChanged) {
++        await requestPhoneChangeOtp(newPhone);
++        setOtpOpen(true);
++        return;
++      }
++      setSaved(true);
++    } catch (e) {
++      setFailure(e instanceof Error ? e.message : "Your changes could not be saved. Try again.");
+     } finally {
+       setBusy(false);
+     }
+@@ -137,14 +127,22 @@
+ 
+       <OtpModal
+         visible={otpOpen}
+-        phoneLabel={formatPhone(normalizePhone(phone))}
++        phoneLabel={formatPhone(newPhone)}
+         onVerify={async (code) => {
+-          await confirmPhoneChange(code);
++          customerStore.applyProfile(await confirmPhoneChange(newPhone, code));
+           setOtpOpen(false);
+-          commit();
++          setSaved(true);
+         }}
+         onCancel={() => setOtpOpen(false)}
+       />
+     </ServiceScreenLayout>
+   );
+ }
++
++export default function UpdateProfileScreen() {
++  return (
++    <OwnerOnly title="Update Profile" action="change contact details">
++      <UpdateProfileForm />
++    </OwnerOnly>
++  );
++}
+diff -ruN -x node_modules a/apps/mobile/src/screens/services/WaterApplicationScreen.tsx b/apps/mobile/src/screens/services/WaterApplicationScreen.tsx
+--- a/apps/mobile/src/screens/services/WaterApplicationScreen.tsx	2026-12-25 11:28:44.757498754 +0000
++++ b/apps/mobile/src/screens/services/WaterApplicationScreen.tsx	2026-12-25 11:28:44.761190589 +0000
+@@ -6,12 +6,13 @@
+ import FormField from "../../components/services/FormField";
+ import Notice from "../../components/services/Notice";
+ import SelectField from "../../components/services/SelectField";
++import OwnerOnly from "../../components/services/OwnerOnly";
+ import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
+ import SuccessView from "../../components/services/SuccessView";
+ import UploadBox from "../../components/services/UploadBox";
+ import { APPLICATION_TYPES } from "../../constants/serviceOptions";
+ import { useCustomerStore } from "../../services/customerStore";
+-import { submitApplication } from "../../services/simulatedApi";
++import { submitApplication } from "../../services/customerApi";
+ import { PickedFile, SubmissionResult } from "../../types/services.types";
+ import { formatDateTime } from "../../utils/formatDateTime";
+ import { isValidEmail, isValidNrc, isValidPhone, normalizePhone } from "../../utils/validation";
+@@ -22,7 +23,7 @@
+   Record<"name" | "nrc" | "phone" | "email" | "address" | "type" | "documents" | "declaration", string>
+ >;
+ 
+-export default function WaterApplicationScreen() {
++function WaterApplicationForm() {
+   const router = useRouter();
+   const { customer } = useCustomerStore();
+ 
+@@ -99,7 +100,7 @@
+       <ServiceScreenLayout title="Water Application" subtitle="Application received" onBack={() => router.replace("/services")}>
+         <SuccessView
+           title="Application submitted"
+-          message="Thank you. In the live system, Nkana Water would review your documents and contact you about the next steps."
++          message="Thank you. Nkana Water will review your documents and contact you about the next steps."
+           referenceLabel="APPLICATION REFERENCE"
+           reference={result.reference}
+           rows={[
+@@ -109,7 +110,6 @@
+             { label: "Documents", value: `${docs.length} attached` },
+             { label: "Submitted", value: formatDateTime(result.submittedAt) },
+           ]}
+-          demoNote="Demonstration reference. This application was not sent to a real system."
+           primaryLabel="Back to Services"
+           onPrimary={() => router.replace("/services")}
+         />
+@@ -225,3 +225,11 @@
+     </ServiceScreenLayout>
+   );
+ }
++
++export default function WaterApplicationScreen() {
++  return (
++    <OwnerOnly title="Water Application" action="apply for water services">
++      <WaterApplicationForm />
++    </OwnerOnly>
++  );
++}
+diff -ruN -x node_modules a/apps/mobile/src/services/accountService.ts b/apps/mobile/src/services/accountService.ts
+--- a/apps/mobile/src/services/accountService.ts	2026-12-25 11:28:44.757720496 +0000
++++ b/apps/mobile/src/services/accountService.ts	2026-12-25 11:28:44.761261398 +0000
+@@ -10,7 +10,7 @@
+     await delay(400);
+     return mockDashboardData;
+   }
+-  return api.get<DashboardData>("/api/account/dashboard");
++  return api.get<DashboardData>("/account/dashboard");
+ }
+ 
+ export async function getTransactions(): Promise<Transaction[]> {
+@@ -18,5 +18,5 @@
+     await delay(300);
+     return mockDashboardData.transactions;
+   }
+-  return api.get<Transaction[]>("/api/account/transactions");
++  return api.get<Transaction[]>("/account/transactions");
+ }
+diff -ruN -x node_modules a/apps/mobile/src/services/api.ts b/apps/mobile/src/services/api.ts
+--- a/apps/mobile/src/services/api.ts	2026-12-25 11:28:44.757794213 +0000
++++ b/apps/mobile/src/services/api.ts	2026-12-25 11:28:44.761267996 +0000
+@@ -1,48 +1,98 @@
+ import * as SecureStore from "expo-secure-store";
+-import { API_URL } from "../constants/config";
++import { API_CONFIGURED, API_URL } from "../constants/config";
+ 
+ /* ------------------------------ Token storage ------------------------------ */
+-const TOKEN_KEY = "nkana_token";
+-export const saveToken = (t: string) => SecureStore.setItemAsync(TOKEN_KEY, t);
++const TOKEN_KEY = "nkana_access_token";
++const TIMEOUT_MS = 20_000;
++
++export const saveToken = (token: string) =>
++  SecureStore.setItemAsync(TOKEN_KEY, token, {
++    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
++  });
+ export const getToken = () => SecureStore.getItemAsync(TOKEN_KEY);
+ export const clearToken = () => SecureStore.deleteItemAsync(TOKEN_KEY);
+ 
+-/* ------------------------------ HTTP helper ------------------------------- */
++/* --------------------------------- Errors ---------------------------------- */
+ export class ApiError extends Error {
+   constructor(
+-    public status: number,
++    public status: number, // 0 = no response (offline, timeout, not configured)
+     message: string,
++    public code?: string,
+   ) {
+     super(message);
+   }
+ }
+ 
+-async function request<T>(method: "GET" | "POST", path: string, body?: unknown, auth = false): Promise<T> {
+-  const headers: Record<string, string> = { "Content-Type": "application/json" };
++/* ---------------------- Central "session rejected" signal ------------------- */
++type Listener = () => void;
++const unauthorizedListeners = new Set<Listener>();
++
++/** Called whenever an authenticated request is rejected with 401. */
++export function onUnauthorized(listener: Listener): () => void {
++  unauthorizedListeners.add(listener);
++  return () => {
++    unauthorizedListeners.delete(listener);
++  };
++}
++const notifyUnauthorized = () => unauthorizedListeners.forEach((l) => l());
++
++/* --------------------------------- Requests -------------------------------- */
++interface Options {
++  body?: unknown;
++  form?: FormData;
++  /** Defaults to true. Only the public login endpoints pass false. */
++  auth?: boolean;
++}
++
++async function request<T>(method: "GET" | "POST", path: string, options: Options = {}): Promise<T> {
++  if (!API_CONFIGURED) throw new ApiError(0, "This app is not configured with a server address.");
++
++  const auth = options.auth ?? true;
++  const headers: Record<string, string> = { Accept: "application/json" };
++  if (options.body !== undefined) headers["Content-Type"] = "application/json";
++
+   if (auth) {
+     const token = await getToken();
+-    if (token) headers.Authorization = `Bearer ${token}`;
++    if (!token) {
++      notifyUnauthorized();
++      throw new ApiError(401, "Please sign in.");
++    }
++    headers.Authorization = `Bearer ${token}`;
+   }
+ 
++  const controller = new AbortController();
++  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+   let res: Response;
+   try {
+     res = await fetch(`${API_URL}${path}`, {
+       method,
+       headers,
+-      body: body === undefined ? undefined : JSON.stringify(body),
++      body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
++      signal: controller.signal,
+     });
+-  } catch {
+-    throw new ApiError(0, "Cannot reach the server. Check your connection.");
++  } catch (e) {
++    const aborted = e instanceof Error && e.name === "AbortError";
++    throw new ApiError(0, aborted ? "The server took too long to respond." : "Cannot reach the server. Check your connection.");
++  } finally {
++    clearTimeout(timer);
+   }
+ 
+-  const data = await res.json().catch(() => ({}));
+-  if (!res.ok) throw new ApiError(res.status, data.message ?? "Request failed");
++  const data = (await res.json().catch(() => ({}))) as { message?: unknown; code?: unknown };
++
++  if (res.status === 401 && auth) notifyUnauthorized();
++
++  if (!res.ok) {
++    const message = typeof data.message === "string" ? data.message : "Request failed.";
++    throw new ApiError(res.status, message, typeof data.code === "string" ? data.code : undefined);
++  }
+   return data as T;
+ }
+ 
+ export const api = {
+-  get: <T>(path: string) => request<T>("GET", path, undefined, true),
+-  post: <T>(path: string, body: unknown, auth = false) => request<T>("POST", path, body, auth),
++  get: <T>(path: string, options?: Pick<Options, "auth">) => request<T>("GET", path, options),
++  post: <T>(path: string, body?: unknown, options?: Pick<Options, "auth">) =>
++    request<T>("POST", path, { ...options, body: body ?? {} }),
++  upload: <T>(path: string, form: FormData) => request<T>("POST", path, { form }),
+ };
+ 
+ /* ------------------------------ Login endpoints ----------------------------- */
+@@ -53,13 +103,13 @@
+   phone?: string;
+ }
+ export type VerifyResponse =
+-  | { status: "approved"; token: string; user: { id: string; phone: string }; account: { accountNumber: string } }
++  | { status: "approved"; token: string }
+   | { status: "pending" };
+ 
+ export const lookupAccount = (meterOrAccount: string) =>
+-  api.post<{ accountNumber: string; maskedPhone: string | null }>("/api/auth/lookup", { meterOrAccount });
++  api.post<{ accountNumber: string; maskedPhone: string | null }>("/auth/lookup", { meterOrAccount }, { auth: false });
+ 
+-export const requestOtp = (req: OtpRequest) => api.post<{ ok: true }>("/api/auth/otp/request", req);
++export const requestOtp = (req: OtpRequest) => api.post<{ ok: true }>("/auth/otp/request", req, { auth: false });
+ 
+ export const verifyOtp = (req: OtpRequest, code: string) =>
+-  api.post<VerifyResponse>("/api/auth/otp/verify", { ...req, code });
++  api.post<VerifyResponse>("/auth/otp/verify", { ...req, code }, { auth: false });
+diff -ruN -x node_modules a/apps/mobile/src/services/consumptionService.ts b/apps/mobile/src/services/consumptionService.ts
+--- a/apps/mobile/src/services/consumptionService.ts	2026-12-25 11:28:44.757978677 +0000
++++ b/apps/mobile/src/services/consumptionService.ts	2026-12-25 11:28:44.761286172 +0000
+@@ -10,5 +10,5 @@
+     await delay(250);
+     return buildConsumption(period, offset);
+   }
+-  return api.get<ConsumptionSummary>(`/api/account/consumption?period=${period}&offset=${offset}`);
++  return api.get<ConsumptionSummary>(`/account/consumption?period=${period}&offset=${offset}`);
+ }
+diff -ruN -x node_modules a/apps/mobile/src/services/customerApi.ts b/apps/mobile/src/services/customerApi.ts
+--- a/apps/mobile/src/services/customerApi.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/src/services/customerApi.ts	2026-12-25 11:28:44.761302779 +0000
+@@ -0,0 +1,67 @@
++import { PaymentRequest, PaymentResult, PickedFile, SubmissionResult, Customer } from "../types/services.types";
++import { api } from "./api";
++
++/**
++ * Write operations for the signed-in customer. None of these send an account id or
++ * account number: the API derives the account from the session token.
++ */
++
++export const createPayment = (req: PaymentRequest) => api.post<PaymentResult>("/payments", req);
++
++export interface ComplaintInput {
++  category: string;
++  subject: string;
++  description: string;
++  contactNumber: string;
++}
++export const submitComplaint = (input: ComplaintInput) => api.post<SubmissionResult>("/complaints", input);
++
++// React Native's FormData accepts { uri, name, type } for files.
++const fileEntry = (f: PickedFile) =>
++  ({ uri: f.uri, name: f.name, type: f.mimeType ?? "application/octet-stream" }) as unknown as Blob;
++
++export interface LeakReportInput {
++  leakType: string;
++  location: string;
++  description: string;
++  contactNumber: string;
++  photo?: PickedFile;
++}
++export function submitLeakReport(input: LeakReportInput) {
++  const form = new FormData();
++  form.append("leakType", input.leakType);
++  form.append("location", input.location);
++  form.append("description", input.description);
++  form.append("contactNumber", input.contactNumber);
++  if (input.photo) form.append("photo", fileEntry(input.photo));
++  return api.upload<SubmissionResult>("/leak-reports", form);
++}
++
++export interface ApplicationInput {
++  fullName: string;
++  nrc: string;
++  phone: string;
++  email: string;
++  propertyAddress: string;
++  applicationType: string;
++  documents: PickedFile[];
++}
++export function submitApplication(input: ApplicationInput) {
++  const form = new FormData();
++  form.append("fullName", input.fullName);
++  form.append("nrc", input.nrc);
++  form.append("phone", input.phone);
++  form.append("email", input.email);
++  form.append("propertyAddress", input.propertyAddress);
++  form.append("applicationType", input.applicationType);
++  input.documents.forEach((d) => form.append("documents", fileEntry(d)));
++  return api.upload<SubmissionResult>("/applications", form);
++}
++
++export const updateContactDetails = (input: { email: string; address: string }) =>
++  api.post<Customer>("/account/profile", input);
++
++/** Sensitive action: a code is sent to the NEW number before it can be saved. */
++export const requestPhoneChangeOtp = (phone: string) => api.post<{ ok: true }>("/account/profile/phone/otp", { phone });
++export const confirmPhoneChange = (phone: string, code: string) =>
++  api.post<Customer>("/account/profile/phone/verify", { phone, code });
+diff -ruN -x node_modules a/apps/mobile/src/services/customerStore.ts b/apps/mobile/src/services/customerStore.ts
+--- a/apps/mobile/src/services/customerStore.ts	2026-12-25 11:28:44.757845717 +0000
++++ b/apps/mobile/src/services/customerStore.ts	2026-12-25 11:28:44.761277472 +0000
+@@ -1,45 +1,42 @@
+ import { useSyncExternalStore } from "react";
++import { USE_MOCK_DATA } from "../constants/config";
+ import { mockBills } from "../data/mockBills";
+ import { mockCustomer } from "../data/mockCustomer";
+ import { mockPayments } from "../data/mockPayments";
+-import { AccountType, Bill, Customer, PaymentRecord } from "../types/services.types";
+-import { round2 } from "../utils/billing";
++import { Bill, Customer, PaymentRecord } from "../types/services.types";
++import { api } from "./api";
++import { onSessionEnd } from "./session";
+ 
+ interface State {
+-  customer: Customer;
++  customer: Customer | null;
+   bills: Bill[];
+   payments: PaymentRecord[];
++  status: "idle" | "loading" | "ready" | "error";
++  error: string | null;
+ }
+ 
+-let state: State = {
+-  customer: { ...mockCustomer },
+-  bills: mockBills,
+-  payments: mockPayments,
+-};
++const initial = (): State => ({ customer: null, bills: [], payments: [], status: "idle", error: null });
+ 
++let state: State = initial();
+ const listeners = new Set<() => void>();
+-const emit = () => listeners.forEach((l) => l());
++const set = (patch: Partial<State>) => {
++  state = { ...state, ...patch };
++  listeners.forEach((l) => l());
++};
+ 
+-/** Pays the oldest bills first. */
+-function applyToBills(bills: Bill[], amount: number): Bill[] {
+-  let remaining = amount;
+-  const updated = new Map<string, Bill>();
+-  const oldestFirst = [...bills].sort((a, b) => a.issuedDate.localeCompare(b.issuedDate));
+-  for (const bill of oldestFirst) {
+-    const owed = round2(bill.amount - bill.paidAmount);
+-    if (owed <= 0 || remaining <= 0) continue;
+-    const pay = Math.min(owed, remaining);
+-    remaining = round2(remaining - pay);
+-    const paidAmount = round2(bill.paidAmount + pay);
+-    updated.set(bill.id, { ...bill, paidAmount, status: paidAmount >= bill.amount ? "paid" : "partial" });
+-  }
+-  return bills.map((b) => updated.get(b.id) ?? b);
++async function fetchAll() {
++  // Development-only opt-in. Never true in production builds (see constants/config.ts).
++  if (USE_MOCK_DATA) return { customer: { ...mockCustomer }, bills: mockBills, payments: mockPayments };
++
++  const [customer, bills, payments] = await Promise.all([
++    api.get<Customer>("/account/profile"),
++    api.get<Bill[]>("/account/bills"),
++    api.get<PaymentRecord[]>("/account/transactions"),
++  ]);
++  return { customer, bills, payments };
+ }
+ 
+-/**
+- * In-memory prototype store. When the Express/PostgreSQL API exists, replace
+- * these methods with API calls and keep the same hook for the screens.
+- */
++/** Account data for the signed-in customer, loaded from the API. */
+ export const customerStore = {
+   getState: () => state,
+   subscribe: (listener: () => void) => {
+@@ -49,28 +46,44 @@
+     };
+   },
+ 
+-  /** Demonstration helper: lets the presenter show both account types. */
+-  setAccountType(accountType: AccountType) {
+-    state = { ...state, customer: { ...state.customer, accountType } };
+-    emit();
++  async load() {
++    set({ status: "loading", error: null });
++    try {
++      set({ ...(await fetchAll()), status: "ready" });
++    } catch (e) {
++      set({ status: "error", error: e instanceof Error ? e.message : "Could not load your account." });
++    }
+   },
+ 
+-  updateContact(patch: Partial<Pick<Customer, "phone" | "email" | "address">>) {
+-    state = { ...state, customer: { ...state.customer, ...patch } };
+-    emit();
++  /** Quietly re-reads the server's version (for example after a payment). */
++  async refresh() {
++    try {
++      set({ ...(await fetchAll()), status: "ready" });
++    } catch {
++      // keep what is on screen; the next load will retry
++    }
+   },
+ 
+-  recordPayment(record: PaymentRecord) {
+-    const customer =
+-      record.kind === "credit"
+-        ? { ...state.customer, waterCreditM3: round2(state.customer.waterCreditM3 + (record.creditM3 ?? 0)) }
+-        : state.customer;
+-    const bills = record.kind === "bill" ? applyToBills(state.bills, record.amount) : state.bills;
+-    state = { customer, bills, payments: [record, ...state.payments] };
+-    emit();
++  /** Use the profile the server returned after a successful change. */
++  applyProfile(customer: Customer) {
++    set({ customer });
++  },
++
++  reset() {
++    state = initial();
++    listeners.forEach((l) => l());
+   },
+ };
+ 
+-export function useCustomerStore(): State {
+-  return useSyncExternalStore(customerStore.subscribe, customerStore.getState, customerStore.getState);
++onSessionEnd(() => customerStore.reset());
++
++const subscribe = customerStore.subscribe;
++export const useCustomerStatus = () => useSyncExternalStore(subscribe, () => state.status, () => state.status);
++export const useCustomerError = () => useSyncExternalStore(subscribe, () => state.error, () => state.error);
++
++/** Only call inside <CustomerDataGate>, which guarantees the data is loaded. */
++export function useCustomerStore(): { customer: Customer; bills: Bill[]; payments: PaymentRecord[] } {
++  const s = useSyncExternalStore(subscribe, customerStore.getState, customerStore.getState);
++  if (!s.customer) throw new Error("Customer data is not loaded. Render this screen inside <CustomerDataGate>.");
++  return { customer: s.customer, bills: s.bills, payments: s.payments };
+ }
+diff -ruN -x node_modules a/apps/mobile/src/services/notificationStore.ts b/apps/mobile/src/services/notificationStore.ts
+--- a/apps/mobile/src/services/notificationStore.ts	2026-12-25 11:28:44.758021846 +0000
++++ b/apps/mobile/src/services/notificationStore.ts	2026-12-25 11:28:44.761293168 +0000
+@@ -3,6 +3,7 @@
+ import { buildMockNotifications } from "../data/mockNotifications";
+ import { AppNotification, NotificationCategory, NotificationPrefs } from "../types/notifications.types";
+ import { api } from "./api";
++import { onSessionEnd } from "./session";
+ 
+ interface State {
+   items: AppNotification[];
+@@ -13,12 +14,15 @@
+ 
+ const DEFAULT_PREFS: NotificationPrefs = { billing: true, supply: true, alert: true, request: true, tip: true };
+ 
+-let state: State = {
++const initial = (): State => ({
++  // Mock data only in an explicit development opt-in (see constants/config.ts).
+   items: USE_MOCK_DATA ? buildMockNotifications() : [],
+   prefs: { ...DEFAULT_PREFS },
+   status: USE_MOCK_DATA ? "ready" : "idle",
+   error: null,
+-};
++});
++
++let state: State = initial();
+ 
+ const listeners = new Set<() => void>();
+ const emit = () => listeners.forEach((l) => l());
+@@ -41,15 +45,19 @@
+ }
+ 
+ /**
+- * Prototype store with optimistic updates. Server endpoints it expects:
+- *   GET  /api/notifications
+- *   POST /api/notifications/:id/read
+- *   POST /api/notifications/read-all
+- *   POST /api/notifications/:id/delete   and   /restore
+- *   POST /api/notifications/preferences
++ * Notification store with optimistic updates. Server endpoints it expects:
++ *   GET  /notifications
++ *   POST /notifications/:id/read
++ *   POST /notifications/read-all
++ *   POST /notifications/:id/delete   and   /restore
++ *   POST /notifications/preferences
+  */
+ export const notificationStore = {
+   getState: () => state,
++  reset() {
++    state = initial();
++    emit();
++  },
+   subscribe: (listener: () => void) => {
+     listeners.add(listener);
+     return () => {
+@@ -59,12 +67,12 @@
+ 
+   async load() {
+     if (USE_MOCK_DATA) {
+-      await delay(450); // lets pull-to-refresh be demonstrated
++      await delay(450); // mock mode only: gives the refresh button something to wait for
+       return;
+     }
+     set({ status: "loading", error: null });
+     try {
+-      const items = await api.get<AppNotification[]>("/api/notifications");
++      const items = await api.get<AppNotification[]>("/notifications");
+       set({ items: sortNewest(items), status: "ready" });
+     } catch (e) {
+       set({ status: "error", error: e instanceof Error ? e.message : "Could not load notifications." });
+@@ -76,7 +84,7 @@
+     if (!target || target.read) return;
+     set({ items: state.items.map((n) => (n.id === id ? { ...n, read: true } : n)) });
+     void remote(
+-      () => api.post(`/api/notifications/${id}/read`, {}, true),
++      () => api.post(`/notifications/${id}/read`, {}),
+       () => set({ items: state.items.map((n) => (n.id === id ? { ...n, read: false } : n)) }),
+     );
+   },
+@@ -86,7 +94,7 @@
+     if (unreadIds.length === 0) return;
+     set({ items: state.items.map((n) => ({ ...n, read: true })) });
+     void remote(
+-      () => api.post("/api/notifications/read-all", {}, true),
++      () => api.post("/notifications/read-all", {}),
+       () => set({ items: state.items.map((n) => (unreadIds.includes(n.id) ? { ...n, read: false } : n)) }),
+     );
+   },
+@@ -97,7 +105,7 @@
+     if (!target) return null;
+     set({ items: state.items.filter((n) => n.id !== id) });
+     void remote(
+-      () => api.post(`/api/notifications/${id}/delete`, {}, true),
++      () => api.post(`/notifications/${id}/delete`, {}),
+       () => set({ items: sortNewest([...state.items, target]) }),
+     );
+     return target;
+@@ -107,7 +115,7 @@
+     if (state.items.some((n) => n.id === item.id)) return;
+     set({ items: sortNewest([...state.items, item]) });
+     void remote(
+-      () => api.post(`/api/notifications/${item.id}/restore`, {}, true),
++      () => api.post(`/notifications/${item.id}/restore`, {}),
+       () => set({ items: state.items.filter((n) => n.id !== item.id) }),
+     );
+   },
+@@ -116,12 +124,14 @@
+     const previous = state.prefs[category];
+     set({ prefs: { ...state.prefs, [category]: enabled } });
+     void remote(
+-      () => api.post("/api/notifications/preferences", { category, enabled }, true),
++      () => api.post("/notifications/preferences", { category, enabled }),
+       () => set({ prefs: { ...state.prefs, [category]: previous } }),
+     );
+   },
+ };
+ 
++onSessionEnd(() => notificationStore.reset());
++
+ const countUnread = () => state.items.filter((n) => !n.read).length;
+ 
+ export function useNotifications(): State {
+diff -ruN -x node_modules a/apps/mobile/src/services/session.ts b/apps/mobile/src/services/session.ts
+--- a/apps/mobile/src/services/session.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/src/services/session.ts	2026-12-25 11:28:44.761252847 +0000
+@@ -0,0 +1,121 @@
++import { useSyncExternalStore } from "react";
++import { ApiError, api, clearToken, getToken, onUnauthorized, saveToken } from "./api";
++
++export interface SessionUser {
++  userId: string;
++  phone: string;
++  accountNumber: string;
++  customerName: string;
++  role: "owner" | "tenant";
++}
++
++export type SessionStatus = "restoring" | "authenticated" | "unauthenticated" | "unreachable";
++
++interface SessionState {
++  status: SessionStatus;
++  user: SessionUser | null;
++  message: string | null;
++}
++
++let state: SessionState = { status: "restoring", user: null, message: null };
++let started = false;
++let validating: Promise<void> | null = null;
++
++const listeners = new Set<() => void>();
++const endHandlers = new Set<() => void>();
++const set = (next: SessionState) => {
++  state = next;
++  listeners.forEach((l) => l());
++};
++
++/** Lets other stores wipe their cached customer data when the session ends. */
++export function onSessionEnd(handler: () => void): () => void {
++  endHandlers.add(handler);
++  return () => {
++    endHandlers.delete(handler);
++  };
++}
++
++async function endSession(message: string | null) {
++  await clearToken();
++  endHandlers.forEach((h) => h());
++  set({ status: "unauthenticated", user: null, message });
++}
++
++/** Asks the API whether the stored token is still valid for an active account member. */
++async function validate(): Promise<void> {
++  const token = await getToken();
++  if (!token) {
++    set({ status: "unauthenticated", user: null, message: null });
++    return;
++  }
++  try {
++    const me = await api.get<SessionUser>("/auth/me");
++    set({ status: "authenticated", user: me, message: null });
++  } catch (e) {
++    if (e instanceof ApiError && e.status === 401) {
++      await endSession("Your session has expired. Please sign in again.");
++    } else if (e instanceof ApiError && e.status === 403) {
++      await endSession("Your access to this account is not active.");
++    } else {
++      set({
++        status: "unreachable",
++        user: null,
++        message: e instanceof Error ? e.message : "Could not check your session.",
++      });
++    }
++  }
++}
++
++export const sessionStore = {
++  getState: () => state,
++  subscribe: (listener: () => void) => {
++    listeners.add(listener);
++    return () => {
++      listeners.delete(listener);
++    };
++  },
++
++  /** Checks the stored session once per app launch. Safe to call from many screens. */
++  ensureRestored() {
++    if (started) return;
++    started = true;
++    validating = validate().finally(() => {
++      validating = null;
++    });
++  },
++
++  /** Try again after "unreachable". */
++  async retry() {
++    if (validating) return validating;
++    set({ ...state, status: "restoring" });
++    validating = validate().finally(() => {
++      validating = null;
++    });
++    return validating;
++  },
++
++  /** Stores a freshly issued token, but only keeps it if /auth/me accepts it. */
++  async signIn(token: string) {
++    await saveToken(token);
++    await (validating ?? validate());
++    if (state.status !== "authenticated") {
++      const message = state.message ?? "Could not start your session.";
++      await clearToken();
++      throw new Error(message);
++    }
++  },
++
++  async signOut() {
++    await endSession(null);
++  },
++};
++
++// Any authenticated request answered with 401 ends the session.
++onUnauthorized(() => {
++  if (state.status === "authenticated") void endSession("Your session has expired. Please sign in again.");
++});
++
++export function useSession(): SessionState {
++  return useSyncExternalStore(sessionStore.subscribe, sessionStore.getState, sessionStore.getState);
++}
+diff -ruN -x node_modules a/apps/mobile/src/services/simulatedApi.ts b/apps/mobile/src/services/simulatedApi.ts
+--- a/apps/mobile/src/services/simulatedApi.ts	2026-12-25 11:28:44.757934627 +0000
++++ b/apps/mobile/src/services/simulatedApi.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,82 +0,0 @@
+-import { DEMO_OTP } from "../constants/serviceOptions";
+-import { PaymentRequest, PaymentResult, PickedFile, SubmissionResult } from "../types/services.types";
+-import { round2 } from "../utils/billing";
+-import { generateDemoToken, generateReference } from "../utils/reference";
+-
+-/**
+- * SIMULATED backend. Nothing here talks to a server, a bank or a mobile money
+- * operator. Each function mirrors an endpoint the Express API will provide later:
+- *   simulatePayment        -> POST /api/payments
+- *   submitComplaint        -> POST /api/complaints
+- *   submitLeakReport       -> POST /api/leak-reports
+- *   submitApplication      -> POST /api/applications
+- *   requestPhoneChangeOtp  -> POST /api/profile/phone/otp
+- *   confirmPhoneChange     -> POST /api/profile/phone/verify
+- */
+-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+-
+-export async function simulatePayment(req: PaymentRequest, tariffPerM3: number): Promise<PaymentResult> {
+-  await wait(1800);
+-
+-  // Demo rule so the error state can be shown: mobile numbers ending in "00" are declined.
+-  if (req.method !== "bank" && req.payerNumber?.endsWith("00")) {
+-    throw new Error("The mobile money payment was declined (simulated: insufficient funds).");
+-  }
+-
+-  const result: PaymentResult = { reference: generateReference("PAY"), date: new Date().toISOString() };
+-  if (req.kind === "credit") {
+-    result.creditM3 = round2(req.amount / tariffPerM3);
+-    result.token = generateDemoToken();
+-  }
+-  return result;
+-}
+-
+-export interface ComplaintInput {
+-  category: string;
+-  subject: string;
+-  description: string;
+-  accountNumber: string;
+-  contactNumber: string;
+-}
+-
+-export async function submitComplaint(_input: ComplaintInput): Promise<SubmissionResult> {
+-  await wait(1500);
+-  return { reference: generateReference("CMP"), submittedAt: new Date().toISOString() };
+-}
+-
+-export interface LeakReportInput {
+-  leakType: string;
+-  location: string;
+-  description: string;
+-  contactNumber: string;
+-  photo?: PickedFile;
+-}
+-
+-export async function submitLeakReport(_input: LeakReportInput): Promise<SubmissionResult> {
+-  await wait(1600);
+-  return { reference: generateReference("LEK"), submittedAt: new Date().toISOString() };
+-}
+-
+-export interface ApplicationInput {
+-  fullName: string;
+-  nrc: string;
+-  phone: string;
+-  email: string;
+-  propertyAddress: string;
+-  applicationType: string;
+-  documents: PickedFile[];
+-}
+-
+-export async function submitApplication(_input: ApplicationInput): Promise<SubmissionResult> {
+-  await wait(1800);
+-  return { reference: generateReference("APP"), submittedAt: new Date().toISOString() };
+-}
+-
+-export async function requestPhoneChangeOtp(_newPhone: string): Promise<void> {
+-  await wait(800);
+-}
+-
+-export async function confirmPhoneChange(code: string): Promise<void> {
+-  await wait(800);
+-  if (code !== DEMO_OTP) throw new Error("That code is not correct. Try again.");
+-}
+diff -ruN -x node_modules a/apps/mobile/src/types/services.types.ts b/apps/mobile/src/types/services.types.ts
+--- a/apps/mobile/src/types/services.types.ts	2026-12-25 11:28:44.758188920 +0000
++++ b/apps/mobile/src/types/services.types.ts	2026-12-25 11:28:44.761392855 +0000
+@@ -10,8 +10,9 @@
+   accountNumber: string;
+   meterNumber: string;
+   accountType: AccountType;
++  role: "owner" | "tenant"; // the signed-in user's role on this account
+   waterCreditM3: number; // prepaid only
+-  tariffPerM3: number; // demonstration tariff in ZMW
++  tariffPerM3: number; // ZMW per m³
+ }
+ 
+ export interface BillLine {
+@@ -55,6 +56,9 @@
+ export interface PaymentResult {
+   reference: string;
+   date: string;
++  /** "completed" only when the provider has confirmed the payment. */
++  status: "completed" | "pending" | "failed";
++  message?: string;
+   creditM3?: number;
+   token?: string;
+ }
+diff -ruN -x node_modules a/apps/mobile/src/utils/reference.ts b/apps/mobile/src/utils/reference.ts
+--- a/apps/mobile/src/utils/reference.ts	2026-12-25 11:28:44.758593898 +0000
++++ b/apps/mobile/src/utils/reference.ts	1970-01-01 00:00:00.000000000 +0000
+@@ -1,19 +0,0 @@
+-const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+-
+-export type ReferencePrefix = "PAY" | "CMP" | "LEK" | "APP";
+-
+-/** Demonstration reference, e.g. NWD-PAY-20261220-K7M2Q */
+-export function generateReference(prefix: ReferencePrefix): string {
+-  const d = new Date();
+-  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+-  let suffix = "";
+-  for (let i = 0; i < 5; i++) suffix += CHARS[Math.floor(Math.random() * CHARS.length)];
+-  return `NWD-${prefix}-${ymd}-${suffix}`;
+-}
+-
+-/** 20-digit demonstration token in groups of four. Not a real meter token. */
+-export function generateDemoToken(): string {
+-  const groups: string[] = [];
+-  for (let i = 0; i < 5; i++) groups.push(String(Math.floor(Math.random() * 10000)).padStart(4, "0"));
+-  return groups.join(" ");
+-}
+diff -ruN -x node_modules a/apps/mobile/tests/api.test.ts b/apps/mobile/tests/api.test.ts
+--- a/apps/mobile/tests/api.test.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/tests/api.test.ts	2026-12-25 11:28:44.765148230 +0000
+@@ -0,0 +1,101 @@
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const g = globalThis as unknown as { __DEV__?: boolean; fetch: typeof fetch };
++
++async function setup() {
++  g.__DEV__ = false;
++  process.env.EXPO_PUBLIC_API_URL = "https://api.example.com/api/v1";
++  vi.resetModules();
++  const secure = await import("expo-secure-store");
++  (secure as unknown as { __reset: () => void }).__reset();
++  const api = await import("../src/services/api");
++  return { api, secure };
++}
++
++const reply = (status: number, body: unknown) =>
++  vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
++
++describe("api client", () => {
++  beforeEach(() => vi.restoreAllMocks());
++
++  it("sends the stored token as a Bearer header", async () => {
++    const { api } = await setup();
++    await api.saveToken("tok-123");
++    const f = reply(200, { ok: true });
++    g.fetch = f as unknown as typeof fetch;
++    await api.api.get("/account/profile");
++    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
++    expect(url).toBe("https://api.example.com/api/v1/account/profile");
++    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok-123");
++  });
++
++  it("with no token: signals 'unauthorized' and never calls the network", async () => {
++    const { api } = await setup();
++    const f = reply(200, {});
++    g.fetch = f as unknown as typeof fetch;
++    const heard = vi.fn();
++    api.onUnauthorized(heard);
++    await expect(api.api.get("/account/profile")).rejects.toMatchObject({ status: 401 });
++    expect(heard).toHaveBeenCalledTimes(1);
++    expect(f).not.toHaveBeenCalled();
++  });
++
++  it("a 401 on an authenticated call signals 'unauthorized'", async () => {
++    const { api } = await setup();
++    await api.saveToken("expired");
++    g.fetch = reply(401, { message: "Session expired" }) as unknown as typeof fetch;
++    const heard = vi.fn();
++    api.onUnauthorized(heard);
++    await expect(api.api.get("/account/bills")).rejects.toMatchObject({ status: 401, message: "Session expired" });
++    expect(heard).toHaveBeenCalledTimes(1);
++  });
++
++  it("a 401 on a public login call (wrong code) does NOT end a session", async () => {
++    const { api } = await setup();
++    g.fetch = reply(401, { message: "Invalid or expired code." }) as unknown as typeof fetch;
++    const heard = vi.fn();
++    api.onUnauthorized(heard);
++    await expect(api.verifyOtp({ accountNumber: "X", method: "registered" }, "000000")).rejects.toMatchObject({ status: 401 });
++    expect(heard).not.toHaveBeenCalled();
++  });
++
++  it("public login calls send no Authorization header", async () => {
++    const { api } = await setup();
++    await api.saveToken("tok");
++    const f = reply(200, { accountNumber: "A", maskedPhone: null });
++    g.fetch = f as unknown as typeof fetch;
++    await api.lookupAccount("A");
++    const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1];
++    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
++  });
++
++  it("a 403 is an error but does not sign the user out by itself", async () => {
++    const { api } = await setup();
++    await api.saveToken("tok");
++    g.fetch = reply(403, { message: "Not allowed" }) as unknown as typeof fetch;
++    const heard = vi.fn();
++    api.onUnauthorized(heard);
++    await expect(api.api.post("/payments", {})).rejects.toMatchObject({ status: 403 });
++    expect(heard).not.toHaveBeenCalled();
++  });
++
++  it("network failure becomes status 0", async () => {
++    const { api } = await setup();
++    await api.saveToken("tok");
++    g.fetch = vi.fn(async () => {
++      throw new TypeError("Network request failed");
++    }) as unknown as typeof fetch;
++    await expect(api.api.get("/account/profile")).rejects.toMatchObject({ status: 0 });
++  });
++
++  it("refuses to call anything when no server address is configured", async () => {
++    g.__DEV__ = false;
++    delete process.env.EXPO_PUBLIC_API_URL;
++    vi.resetModules();
++    const api = await import("../src/services/api");
++    const f = reply(200, {});
++    g.fetch = f as unknown as typeof fetch;
++    await expect(api.api.get("/x")).rejects.toMatchObject({ status: 0 });
++    expect(f).not.toHaveBeenCalled();
++  });
++});
+diff -ruN -x node_modules a/apps/mobile/tests/config.test.ts b/apps/mobile/tests/config.test.ts
+--- a/apps/mobile/tests/config.test.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/tests/config.test.ts	2026-12-25 11:28:44.765354211 +0000
+@@ -0,0 +1,59 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const g = globalThis as unknown as { __DEV__?: boolean };
++
++async function loadConfig(dev: boolean, env: Record<string, string | undefined>) {
++  g.__DEV__ = dev;
++  vi.resetModules();
++  for (const [k, v] of Object.entries(env)) {
++    if (v === undefined) delete process.env[k];
++    else process.env[k] = v;
++  }
++  return import("../src/constants/config");
++}
++
++describe("mock data flag", () => {
++  beforeEach(() => {
++    delete process.env.EXPO_PUBLIC_USE_MOCK;
++    delete process.env.EXPO_PUBLIC_API_URL;
++  });
++  afterEach(() => {
++    delete process.env.EXPO_PUBLIC_USE_MOCK;
++    delete process.env.EXPO_PUBLIC_API_URL;
++  });
++
++  it("is OFF by default in development", async () => {
++    const c = await loadConfig(true, {});
++    expect(c.USE_MOCK_DATA).toBe(false);
++  });
++
++  it("is OFF by default in production", async () => {
++    const c = await loadConfig(false, {});
++    expect(c.USE_MOCK_DATA).toBe(false);
++  });
++
++  it("cannot be switched on in a production build, even by the env variable", async () => {
++    const c = await loadConfig(false, { EXPO_PUBLIC_USE_MOCK: "true" });
++    expect(c.USE_MOCK_DATA).toBe(false);
++  });
++
++  it("only an explicit opt-in turns it on, and only in development", async () => {
++    expect((await loadConfig(true, { EXPO_PUBLIC_USE_MOCK: "true" })).USE_MOCK_DATA).toBe(true);
++    expect((await loadConfig(true, { EXPO_PUBLIC_USE_MOCK: "1" })).USE_MOCK_DATA).toBe(false);
++    expect((await loadConfig(true, { EXPO_PUBLIC_USE_MOCK: "false" })).USE_MOCK_DATA).toBe(false);
++  });
++});
++
++describe("API address", () => {
++  it("has no fallback address in production", async () => {
++    const c = await loadConfig(false, {});
++    expect(c.API_URL).toBe("");
++    expect(c.API_CONFIGURED).toBe(false);
++  });
++
++  it("uses the configured address and strips a trailing slash", async () => {
++    const c = await loadConfig(false, { EXPO_PUBLIC_API_URL: "https://api.example.com/api/v1/" });
++    expect(c.API_URL).toBe("https://api.example.com/api/v1");
++    expect(c.API_CONFIGURED).toBe(true);
++  });
++});
+diff -ruN -x node_modules a/apps/mobile/tests/session.test.ts b/apps/mobile/tests/session.test.ts
+--- a/apps/mobile/tests/session.test.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/tests/session.test.ts	2026-12-25 11:28:44.765462729 +0000
+@@ -0,0 +1,123 @@
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const g = globalThis as unknown as { __DEV__?: boolean; fetch: typeof fetch };
++
++const me = { userId: "u1", phone: "+260971234567", accountNumber: "ACC-1", customerName: "Test Customer", role: "owner" };
++const reply = (status: number, body: unknown) =>
++  vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
++
++async function setup() {
++  g.__DEV__ = false;
++  process.env.EXPO_PUBLIC_API_URL = "https://api.example.com/api/v1";
++  vi.resetModules();
++  const secure = await import("expo-secure-store");
++  (secure as unknown as { __reset: () => void }).__reset();
++  const api = await import("../src/services/api");
++  const { sessionStore } = await import("../src/services/session");
++  const settle = async () => {
++    for (let i = 0; i < 20; i++) await Promise.resolve();
++    await new Promise((r) => setTimeout(r, 0));
++  };
++  return { api, sessionStore, settle };
++}
++
++describe("session restore (validated with /auth/me)", () => {
++  beforeEach(() => vi.restoreAllMocks());
++
++  it("no stored token -> unauthenticated, no network call", async () => {
++    const { sessionStore, settle } = await setup();
++    const f = reply(200, me);
++    g.fetch = f as unknown as typeof fetch;
++    sessionStore.ensureRestored();
++    await settle();
++    expect(sessionStore.getState().status).toBe("unauthenticated");
++    expect(f).not.toHaveBeenCalled();
++  });
++
++  it("valid token -> authenticated with the user from the API", async () => {
++    const { api, sessionStore, settle } = await setup();
++    await api.saveToken("good");
++    g.fetch = reply(200, me) as unknown as typeof fetch;
++    sessionStore.ensureRestored();
++    await settle();
++    expect(sessionStore.getState().status).toBe("authenticated");
++    expect(sessionStore.getState().user?.role).toBe("owner");
++  });
++
++  it("expired token (401) -> token cleared and signed out", async () => {
++    const { api, sessionStore, settle } = await setup();
++    await api.saveToken("expired");
++    g.fetch = reply(401, { message: "expired" }) as unknown as typeof fetch;
++    sessionStore.ensureRestored();
++    await settle();
++    expect(sessionStore.getState().status).toBe("unauthenticated");
++    expect(await api.getToken()).toBeNull();
++  });
++
++  it("revoked or pending membership (403) -> token cleared and signed out", async () => {
++    const { api, sessionStore, settle } = await setup();
++    await api.saveToken("tok");
++    g.fetch = reply(403, { message: "Your access to this account is not active." }) as unknown as typeof fetch;
++    sessionStore.ensureRestored();
++    await settle();
++    expect(sessionStore.getState().status).toBe("unauthenticated");
++    expect(sessionStore.getState().message).toMatch(/not active/);
++    expect(await api.getToken()).toBeNull();
++  });
++
++  it("server unreachable -> 'unreachable' and the token is KEPT (no surprise logout when offline)", async () => {
++    const { api, sessionStore, settle } = await setup();
++    await api.saveToken("tok");
++    g.fetch = vi.fn(async () => {
++      throw new TypeError("offline");
++    }) as unknown as typeof fetch;
++    sessionStore.ensureRestored();
++    await settle();
++    expect(sessionStore.getState().status).toBe("unreachable");
++    expect(await api.getToken()).toBe("tok");
++  });
++});
++
++describe("sign in and out", () => {
++  beforeEach(() => vi.restoreAllMocks());
++
++  it("signIn keeps a token only after /auth/me accepts it", async () => {
++    const { api, sessionStore } = await setup();
++    g.fetch = reply(200, me) as unknown as typeof fetch;
++    await sessionStore.signIn("fresh");
++    expect(sessionStore.getState().status).toBe("authenticated");
++    expect(await api.getToken()).toBe("fresh");
++  });
++
++  it("signIn with a rejected token throws and stores nothing", async () => {
++    const { api, sessionStore } = await setup();
++    g.fetch = reply(401, { message: "no" }) as unknown as typeof fetch;
++    await expect(sessionStore.signIn("forged")).rejects.toThrow();
++    expect(await api.getToken()).toBeNull();
++    expect(sessionStore.getState().status).toBe("unauthenticated");
++  });
++
++  it("signOut clears the token and runs reset handlers", async () => {
++    const { api, sessionStore } = await setup();
++    const { onSessionEnd } = await import("../src/services/session");
++    const reset = vi.fn();
++    onSessionEnd(reset);
++    g.fetch = reply(200, me) as unknown as typeof fetch;
++    await sessionStore.signIn("tok");
++    await sessionStore.signOut();
++    expect(await api.getToken()).toBeNull();
++    expect(reset).toHaveBeenCalled();
++    expect(sessionStore.getState().status).toBe("unauthenticated");
++  });
++
++  it("a 401 on any later authenticated call ends the session", async () => {
++    const { api, sessionStore, settle } = await setup();
++    g.fetch = reply(200, me) as unknown as typeof fetch;
++    await sessionStore.signIn("tok");
++    g.fetch = reply(401, { message: "expired" }) as unknown as typeof fetch;
++    await expect(api.api.get("/account/bills")).rejects.toMatchObject({ status: 401 });
++    await settle();
++    expect(sessionStore.getState().status).toBe("unauthenticated");
++    expect(await api.getToken()).toBeNull();
++  });
++});
+diff -ruN -x node_modules a/apps/mobile/tests/stubs/expo-secure-store.ts b/apps/mobile/tests/stubs/expo-secure-store.ts
+--- a/apps/mobile/tests/stubs/expo-secure-store.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/tests/stubs/expo-secure-store.ts	2026-12-25 11:28:44.761340408 +0000
+@@ -0,0 +1,6 @@
++const store = new Map<string, string>();
++export const WHEN_UNLOCKED_THIS_DEVICE_ONLY = 6;
++export const setItemAsync = async (key: string, value: string) => void store.set(key, value);
++export const getItemAsync = async (key: string) => store.get(key) ?? null;
++export const deleteItemAsync = async (key: string) => void store.delete(key);
++export const __reset = () => store.clear();
+diff -ruN -x node_modules a/apps/mobile/tests/stubs/react-native.ts b/apps/mobile/tests/stubs/react-native.ts
+--- a/apps/mobile/tests/stubs/react-native.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/tests/stubs/react-native.ts	2026-12-25 11:28:44.761331155 +0000
+@@ -0,0 +1 @@
++export const Platform = { OS: "android" as const };
+diff -ruN -x node_modules a/apps/mobile/vitest.config.ts b/apps/mobile/vitest.config.ts
+--- a/apps/mobile/vitest.config.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/apps/mobile/vitest.config.ts	2026-12-25 11:28:44.761498548 +0000
+@@ -0,0 +1,13 @@
++import { defineConfig } from "vitest/config";
++import path from "node:path";
++
++// Logic tests only: native modules are replaced by small stubs.
++export default defineConfig({
++  test: { include: ["tests/**/*.test.ts"], environment: "node" },
++  resolve: {
++    alias: {
++      "react-native": path.resolve(__dirname, "tests/stubs/react-native.ts"),
++      "expo-secure-store": path.resolve(__dirname, "tests/stubs/expo-secure-store.ts"),
++    },
++  },
++});
+diff -ruN -x node_modules a/docs/CUSTOMER_API_CONTRACT.md b/docs/CUSTOMER_API_CONTRACT.md
+--- a/docs/CUSTOMER_API_CONTRACT.md	1970-01-01 00:00:00.000000000 +0000
++++ b/docs/CUSTOMER_API_CONTRACT.md	2026-12-25 16:36:34.681577270 +0000
+@@ -0,0 +1,50 @@
++# Customer API contract (what the mobile app calls)
++
++Base URL = `EXPO_PUBLIC_API_URL`, which includes the version prefix, e.g. `http://192.168.1.20:1999/api/v1`.
++All endpoints except the three `auth` ones below need `Authorization: Bearer <customer token>`.
++The account is ALWAYS taken from the token. The app never sends an account id or account number.
++
++Errors are `{ "message": string, "code"?: string }`.
++- 401: token missing/invalid/expired, or the user has no link to the account. The app signs the user out.
++- 403: the link is pending or revoked, or the role may not do this. The app shows the message and stays signed in.
++- 422/400: validation or a wrong code. **Never 401 for a wrong code on a signed-in action.**
++- 501 `NOT_AVAILABLE`: the feature has no backend yet. The app shows the message, never a fake success.
++
++## Public (no token) - exist in your API already; check them against this
++| Method | Path | Body | Response |
++|---|---|---|---|
++| POST | /auth/lookup | `{ meterOrAccount }` | `{ accountNumber, maskedPhone \| null }` |
++| POST | /auth/otp/request | `{ accountNumber, method: "registered"\|"update"\|"tenant", phone? }` | `{ ok: true }` |
++| POST | /auth/otp/verify | `{ accountNumber, method, phone?, code }` | `{ status: "approved", token }` or `{ status: "pending" }`. Wrong code: 401. |
++
++Requirements: the code is never returned or logged; the token comes from `signCustomerToken`; no token is issued for pending members.
++
++## Signed in
++| Method | Path | Role | Request | Response (mobile type) |
++|---|---|---|---|---|
++| GET | /auth/me | owner, tenant | | `{ userId, phone, accountNumber, customerName, role }` |
++| GET | /account/profile | owner, tenant | | `Customer` (types/services.types.ts, includes `role`) |
++| GET | /account/dashboard | owner, tenant | | `DashboardData` (types/dashboard.types.ts) |
++| GET | /account/bills | owner, tenant | | `Bill[]`, newest first |
++| GET | /account/transactions | owner, tenant | | `PaymentRecord[]` |
++| GET | /account/consumption?period=day\|week\|month&offset=0 | owner, tenant | | `ConsumptionSummary` (types/consumption.types.ts) |
++| POST | /account/profile | owner | `{ email, address }` | `Customer` |
++| POST | /account/profile/phone/otp | owner | `{ phone }` (9 digits) | `{ ok: true }`. Sends a code to the NEW number. |
++| POST | /account/profile/phone/verify | owner | `{ phone, code }` | `Customer`. Wrong code: 422 `INVALID_CODE`. |
++| POST | /payments | owner | `{ amount, method: "mtn"\|"airtel"\|"bank", kind: "bill"\|"credit", payerNumber? }` | `PaymentResult` with `status: "completed"\|"pending"\|"failed"`. Only "completed" after the provider confirms. |
++| GET | /notifications | owner, tenant | | `AppNotification[]` |
++| POST | /notifications/read-all | owner, tenant | | any 2xx JSON |
++| POST | /notifications/preferences | owner, tenant | `{ category, enabled }` | any 2xx JSON |
++| POST | /notifications/:id/read, /delete, /restore | owner, tenant | | any 2xx JSON. Another account's id: 404. |
++| POST | /complaints | owner, tenant | `{ category, subject, description, contactNumber }` | `{ reference, submittedAt }` |
++| POST | /leak-reports | owner, tenant | multipart: `leakType, location, description, contactNumber, photo?` | `{ reference, submittedAt }` |
++| POST | /applications | owner | multipart: `fullName, nrc, phone, email, propertyAddress, applicationType, documents[]` (max 3) | `{ reference, submittedAt }` |
++
++Roles are defined in one place: `services/api/src/customer/permissions.ts`. The owner/tenant split above is an
++ASSUMPTION to confirm with Nkana Water.
++
++## Data the API must have (no migration is included: your Prisma schema was not visible)
++Account membership (user, account, role, status active/pending/revoked), bills with line items, payments/transactions
++(with provider reference and status), meter readings (for consumption), notifications (per user, with read/deleted
++state and preferences), complaints, leak reports (+ stored photo), applications (+ stored documents), and a short-lived
++store for phone-change codes (hashed, expiring, attempt-limited). Check which of these your schema already has.
+diff -ruN -x node_modules a/docs/PRODUCTION_HARDENING.md b/docs/PRODUCTION_HARDENING.md
+--- a/docs/PRODUCTION_HARDENING.md	1970-01-01 00:00:00.000000000 +0000
++++ b/docs/PRODUCTION_HARDENING.md	2026-12-25 16:36:34.683952793 +0000
+@@ -0,0 +1,85 @@
++# Customer mobile: authentication, authorization and demo removal
++
++## What changed
++**Mobile (`apps/mobile/src`)**
++- `constants/config.ts`: mock data is OFF unless a *development* build sets `EXPO_PUBLIC_USE_MOCK=true`. It cannot be enabled in a production build. No server address fallback outside development.
++- `services/api.ts`: one request function. Token in the secure store (device-only, when unlocked). Any 401 on a signed-in call ends the session in one place. 20 s timeout. Public login calls never end a session. Paths no longer contain `/api`; the base URL carries the prefix.
++- `services/session.ts` (new): validates the stored token with `GET /auth/me` on launch. 401 or 403 clears the token and signs out. Offline keeps the token and shows a retry screen. `signIn` keeps a token only if `/auth/me` accepts it. `signOut` wipes cached account data.
++- `components/common/SessionGate.tsx`, `CustomerDataGate.tsx` (new) and the `(app)` and `service` layouts: every tab and every service route needs a validated session and loaded account data.
++- `components/services/OwnerOnly.tsx` (new): tenants see a clear message on owner-only screens (payments, profile, applications). The API enforces this; the screen only explains it.
++- `services/customerApi.ts` (new) replaces `simulatedApi.ts` (deleted): payments, complaints, leak reports, applications, profile and phone change are real API calls. No account id is ever sent.
++- `services/customerStore.ts`: loads profile, bills and transactions from the API (mock only with the dev flag).
++- Payment screen: success is shown only for `completed`; `pending` says it is waiting for confirmation; `failed` shows the reason.
++- Removed: `DEMO_OTP`, the demo code line in the OTP dialog, "demonstration/simulated/prototype" notices, the Prepaid/Postpaid demo toggle, the "numbers ending in 00" rule, client-side reference and token generators (`utils/reference.ts`).
++- Complaint form: the account number is shown read-only and is not sent.
++
++**API (`services/api/src/customer`) - an ORM-independent authorization layer**
++- `tokens.ts`: customer JWTs (HS256 only, issuer, audience, `typ: "customer"`). Staff tokens are rejected.
++- `guards.ts`: `requireCustomer` (401 for bad/expired/foreign tokens or a removed link, 403 for pending/revoked), `can(operation)` (role check), `rejectForeignAccount` (403 if a request names another account).
++- `permissions.ts`: the owner/tenant policy in one place.
++- `routes.ts`, `schemas.ts`: every endpoint in `docs/CUSTOMER_API_CONTRACT.md` with validation and guards.
++- `service.ts`: the interface your data layer implements. Default = every method answers **501 "not available yet"**. Nothing pretends to work.
++
++## NOT done (needs your repository)
++1. I could not see your repo, Prisma schema or route files. **No existing API file was edited.** The router and guards are new code you mount.
++2. `CustomerService` has no implementation. Until each method is written (Prisma, scoped by `ctx.accountId`), the app shows "not available yet" for: profile, dashboard, bills, transactions, consumption, notifications, complaints, leak reports, applications, profile and phone changes, and payments.
++3. Online payments need a provider integration (MTN, Airtel, bank), webhooks to confirm, and idempotency. Not built.
++4. Your existing `/auth/lookup`, `/auth/otp/request`, `/auth/otp/verify` and `/auth/me` were not changed. Make sure they: issue tokens with `signCustomerToken` (and not for pending members), never log or return the code, send it through your real SMS service, and return the `/auth/me` shape in the contract.
++5. File uploads (leak photo, application documents) need a multer-style middleware passed as `upload`, plus safe storage.
++6. `npx expo lint` and your own API test/build were not run (no access to your project configuration).
++7. Mock data files still ship inside the production bundle (unused). To remove them from the binary, load them with `require` inside an `if (__DEV__)` branch.
++8. The tenant/owner rules are my assumption. Confirm them.
++
++## Wire the API (once)
++```ts
++import { createCustomerRouter } from "./customer";
++
++app.use("/api/v1", createCustomerRouter({
++  repo: membershipRepo,            // below
++  auth: { secret: process.env.CUSTOMER_JWT_SECRET!, issuer: process.env.CUSTOMER_JWT_ISSUER!, audience: process.env.CUSTOMER_JWT_AUDIENCE! },
++  service: customerService,        // your Prisma implementation of CustomerService
++  upload: { single: (f) => multerUpload.single(f), array: (f, n) => multerUpload.array(f, n) },
++}));
++```
++Membership repo with Prisma (model and field names are ASSUMPTIONS; match your schema):
++```ts
++const membershipRepo: MembershipRepo = {
++  async findMembership(userId, accountId) {
++    const m = await prisma.accountUser.findUnique({
++      where: { accountId_userId: { accountId, userId } },
++      select: { role: true, status: true, account: { select: { accountNumber: true } } },
++    });
++    return m ? { role: m.role, status: m.status, accountNumber: m.account.accountNumber } : null;
++  },
++};
++```
++Every service method must filter by `ctx.accountId` (and `ctx.userId` for per-user data). Never read an id from the body.
++
++## Environment variables
++| Where | Name | Purpose |
++|---|---|---|
++| API | `CUSTOMER_JWT_SECRET` | At least 32 random bytes. **Different from the staff/employee secret.** |
++| API | `CUSTOMER_JWT_ISSUER`, `CUSTOMER_JWT_AUDIENCE` | Token issuer and audience, e.g. `nkana-api`, `nkana-customer-app`. Staff use a different audience. |
++| API | `CUSTOMER_JWT_EXPIRES_IN` | Optional, default `12h`. |
++| Mobile | `EXPO_PUBLIC_API_URL` | Required for production builds. Includes the prefix, e.g. `https://api.example.com/api/v1`. |
++| Mobile | `EXPO_PUBLIC_USE_MOCK` | Development builds only. Leave unset. |
++
++Local development: `EXPO_PUBLIC_API_URL=http://<your-PC-LAN-IP>:1999/api/v1` (a phone cannot use `localhost`).
++
++## Tests
++Mobile (`apps/mobile`): `npm i -D vitest` then `npx vitest run` - 23 tests: mock flag off by default and impossible in production, API client (token header, 401 handling, public calls, network errors, missing address), session (restore, expired, 403, offline keeps token, signIn/out).
++API (`services/api`): `npm i -D vitest supertest @types/supertest` then `npx vitest run` - 29 tests: missing, garbage, expired, wrong-secret, `alg: none`, wrong-audience, staff and untyped tokens; removed link; pending and revoked members; owner and tenant permissions; another account via query or body; notification ids of another account; wrong and malformed OTP; 501 for unimplemented features.
++Not covered: OTP request/verify and `/auth/me` in your existing auth code (add tests there when you wire step 4 above).
++
++Results in my sandbox (Expo 58.1.4, React Native 0.89.1, Node 22): mobile `tsc --noEmit` clean, 23/23; API `tsc` clean, 29/29. The mobile baseline had no failures before my change.
++
++## Search results
++| Term | Result |
++|---|---|
++| `NW-2026-001` | Only in dev-only mock files `data/mockCustomer.ts`, `data/mockDashboardData.ts`, and a comment in `screens/LoginScreen.tsx` (not logic; edit the comment). None in auth code. |
++| `presentation-demo-token` | Not present. |
++| `DEMO_OTP` | Removed. |
++| `simulatedApi` | File deleted; no references. |
++| "no real system", "simulated", "prototype" (user-visible) | Removed. |
++| "demonstration", "demo" | Removed from the UI. Remain only in comments inside dev-only mock files and one test helper comment. |
++| `USE_MOCK_DATA` | `constants/config.ts` (dev opt-in) and 4 services that read it (`customerStore`, `accountService`, `notificationStore`, `consumptionService`) plus tests. All are development-only opt-in. |
+diff -ruN -x node_modules a/services/api/src/customer/guards.ts b/services/api/src/customer/guards.ts
+--- a/services/api/src/customer/guards.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/guards.ts	2026-12-25 11:28:44.766656979 +0000
+@@ -0,0 +1,80 @@
++import { NextFunction, Request, RequestHandler, Response } from "express";
++import { isAllowed, Operation } from "./permissions";
++import { TokenOptions, verifyCustomerToken } from "./tokens";
++import { CustomerRequest, HttpError, MembershipRepo } from "./types";
++
++const bearer = (req: Request): string | null => {
++  const h = req.headers.authorization;
++  return h && h.startsWith("Bearer ") ? h.slice(7).trim() || null : null;
++};
++
++/**
++ * 401  no token, bad signature, expired, wrong audience, or a non-customer (e.g. staff) token,
++ *      or the user no longer has any link to the account in the token.
++ * 403  the link exists but is pending or revoked.
++ * On success sets req.customer from the TOKEN and the DATABASE, never from the request body.
++ */
++export function requireCustomer(deps: { repo: MembershipRepo; auth: TokenOptions }): RequestHandler {
++  return async (req: Request, _res: Response, next: NextFunction) => {
++    try {
++      const token = bearer(req);
++      if (!token) throw new HttpError(401, "Not authenticated.");
++
++      let claims;
++      try {
++        claims = verifyCustomerToken(token, deps.auth);
++      } catch {
++        throw new HttpError(401, "Your session has expired or is not valid. Please sign in again.");
++      }
++
++      const membership = await deps.repo.findMembership(claims.sub, claims.acc);
++      if (!membership) throw new HttpError(401, "Your session is no longer valid. Please sign in again.");
++      if (membership.status !== "active") throw new HttpError(403, "Your access to this account is not active.");
++
++      (req as CustomerRequest).customer = {
++        userId: claims.sub,
++        accountId: claims.acc,
++        accountNumber: membership.accountNumber,
++        role: membership.role,
++      };
++      next();
++    } catch (e) {
++      next(e);
++    }
++  };
++}
++
++/** Role check for one operation. Use after requireCustomer. */
++export const can =
++  (op: Operation): RequestHandler =>
++  (req, _res, next) => {
++    const ctx = (req as CustomerRequest).customer;
++    if (!ctx) return next(new HttpError(401, "Not authenticated."));
++    if (!isAllowed(op, ctx.role)) return next(new HttpError(403, "Only the account owner can do this."));
++    next();
++  };
++
++const ACCOUNT_KEYS = ["accountId", "accountNumber", "account", "customerId"];
++
++/**
++ * Customers never choose the account. If a request names one anyway, it must be their own;
++ * anything else is refused with 403. (The data layer must still filter by req.customer.)
++ */
++export const rejectForeignAccount: RequestHandler = (req, _res, next) => {
++  const ctx = (req as CustomerRequest).customer;
++  if (!ctx) return next(new HttpError(401, "Not authenticated."));
++
++  const sources: unknown[] = [req.params, req.query, req.body];
++  for (const source of sources) {
++    if (!source || typeof source !== "object") continue;
++    for (const key of ACCOUNT_KEYS) {
++      const value = (source as Record<string, unknown>)[key];
++      if (value === undefined || value === null || value === "") continue;
++      const same =
++        typeof value === "string" &&
++        (value === ctx.accountId || value.toUpperCase() === ctx.accountNumber.toUpperCase());
++      if (!same) return next(new HttpError(403, "You do not have access to that account."));
++    }
++  }
++  next();
++};
+diff -ruN -x node_modules a/services/api/src/customer/index.ts b/services/api/src/customer/index.ts
+--- a/services/api/src/customer/index.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/index.ts	2026-12-25 11:28:44.766687815 +0000
+@@ -0,0 +1,6 @@
++export * from "./guards";
++export * from "./permissions";
++export * from "./routes";
++export * from "./service";
++export * from "./tokens";
++export * from "./types";
+diff -ruN -x node_modules a/services/api/src/customer/permissions.ts b/services/api/src/customer/permissions.ts
+--- a/services/api/src/customer/permissions.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/permissions.ts	2026-12-25 11:28:44.766647776 +0000
+@@ -0,0 +1,21 @@
++import { Role } from "./types";
++
++/**
++ * One place that says who may do what. Change it here, not in the routes.
++ * ASSUMPTION to confirm with Nkana Water: tenants can read account information and
++ * raise complaints and leak reports, but only the owner can spend money, change
++ * contact details or submit applications.
++ */
++export const POLICY = {
++  "account:read": ["owner", "tenant"],
++  "notifications:manage": ["owner", "tenant"],
++  "complaints:create": ["owner", "tenant"],
++  "leaks:create": ["owner", "tenant"],
++  "payments:create": ["owner"],
++  "profile:update": ["owner"],
++  "applications:create": ["owner"],
++} as const satisfies Record<string, readonly Role[]>;
++
++export type Operation = keyof typeof POLICY;
++
++export const isAllowed = (op: Operation, role: Role) => (POLICY[op] as readonly Role[]).includes(role);
+diff -ruN -x node_modules a/services/api/src/customer/routes.ts b/services/api/src/customer/routes.ts
+--- a/services/api/src/customer/routes.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/routes.ts	2026-12-25 11:28:44.766678794 +0000
+@@ -0,0 +1,133 @@
++import { NextFunction, Request, RequestHandler, Response, Router } from "express";
++import { ZodError, ZodType } from "zod";
++import { can, rejectForeignAccount, requireCustomer } from "./guards";
++import { Operation } from "./permissions";
++import {
++  applicationBody,
++  complaintBody,
++  consumptionQuery,
++  contactBody,
++  leakBody,
++  notificationPrefBody,
++  paymentBody,
++  phoneOtpBody,
++  phoneVerifyBody,
++} from "./schemas";
++import { CustomerService } from "./service";
++import { TokenOptions } from "./tokens";
++import { CustomerContext, CustomerRequest, HttpError, MembershipRepo, NotImplementedError } from "./types";
++
++export interface CustomerRouterDeps {
++  repo: MembershipRepo;
++  auth: TokenOptions;
++  service: CustomerService;
++  /** multer-compatible helpers for multipart routes (leak photo, application documents). */
++  upload?: {
++    single: (field: string) => RequestHandler;
++    array: (field: string, max: number) => RequestHandler;
++  };
++}
++
++const passthrough: RequestHandler = (_req, _res, next) => next();
++
++const filesOf = (req: Request): unknown[] => {
++  const r = req as Request & { file?: unknown; files?: unknown };
++  if (Array.isArray(r.files)) return r.files;
++  return r.file ? [r.file] : [];
++};
++
++/** Mounted by the app under its API prefix, e.g. app.use("/api/v1", createCustomerRouter(...)). */
++export function createCustomerRouter(deps: CustomerRouterDeps): Router {
++  const { service } = deps;
++  const router = Router();
++  const authenticate = requireCustomer({ repo: deps.repo, auth: deps.auth });
++
++  /** authenticate -> role check -> reject foreign account ids -> handler(ctx) */
++  const route = (op: Operation, ...handlers: RequestHandler[]) => [authenticate, can(op), rejectForeignAccount, ...handlers];
++
++  const run =
++    (fn: (ctx: CustomerContext, req: Request) => Promise<unknown>): RequestHandler =>
++    async (req, res, next) => {
++      try {
++        res.json(await fn((req as CustomerRequest).customer as CustomerContext, req));
++      } catch (e) {
++        next(e);
++      }
++    };
++  const parse = <T>(schema: ZodType<T>, data: unknown): T => schema.parse(data);
++
++  /* ------------------------------- read ------------------------------- */
++  router.get("/auth/me", ...route("account:read", run((ctx) => service.getMe(ctx))));
++  router.get("/account/profile", ...route("account:read", run((ctx) => service.getProfile(ctx))));
++  router.get("/account/dashboard", ...route("account:read", run((ctx) => service.getDashboard(ctx))));
++  router.get("/account/bills", ...route("account:read", run((ctx) => service.getBills(ctx))));
++  router.get("/account/transactions", ...route("account:read", run((ctx) => service.getTransactions(ctx))));
++  router.get(
++    "/account/consumption",
++    ...route("account:read", run((ctx, req) => service.getConsumption(ctx, parse(consumptionQuery, req.query)))),
++  );
++
++  /* --------------------------- profile (owner) ------------------------- */
++  router.post("/account/profile", ...route("profile:update", run((ctx, req) => service.updateContact(ctx, parse(contactBody, req.body)))));
++  router.post(
++    "/account/profile/phone/otp",
++    ...route("profile:update", run((ctx, req) => service.requestPhoneChangeOtp(ctx, parse(phoneOtpBody, req.body)))),
++  );
++  router.post(
++    "/account/profile/phone/verify",
++    ...route("profile:update", run((ctx, req) => service.confirmPhoneChange(ctx, parse(phoneVerifyBody, req.body)))),
++  );
++
++  /* ----------------------------- payments (owner) ---------------------- */
++  router.post("/payments", ...route("payments:create", run((ctx, req) => service.createPayment(ctx, parse(paymentBody, req.body)))));
++
++  /* ----------------------------- notifications ------------------------- */
++  router.get("/notifications", ...route("notifications:manage", run((ctx) => service.listNotifications(ctx))));
++  router.post("/notifications/read-all", ...route("notifications:manage", run((ctx) => service.markAllNotificationsRead(ctx))));
++  router.post(
++    "/notifications/preferences",
++    ...route("notifications:manage", run((ctx, req) => service.setNotificationPreference(ctx, parse(notificationPrefBody, req.body)))),
++  );
++  router.post("/notifications/:id/read", ...route("notifications:manage", run((ctx, req) => service.markNotificationRead(ctx, String(req.params.id)))));
++  router.post("/notifications/:id/delete", ...route("notifications:manage", run((ctx, req) => service.deleteNotification(ctx, String(req.params.id)))));
++  router.post("/notifications/:id/restore", ...route("notifications:manage", run((ctx, req) => service.restoreNotification(ctx, String(req.params.id)))));
++
++  /* ------------------------ requests and applications ------------------ */
++  router.post("/complaints", ...route("complaints:create", run((ctx, req) => service.createComplaint(ctx, parse(complaintBody, req.body)))));
++
++  router.post(
++    "/leak-reports",
++    authenticate,
++    can("leaks:create"),
++    deps.upload?.single("photo") ?? passthrough,
++    rejectForeignAccount,
++    run((ctx, req) => service.createLeakReport(ctx, parse(leakBody, req.body), filesOf(req))),
++  );
++
++  router.post(
++    "/applications",
++    authenticate,
++    can("applications:create"),
++    deps.upload?.array("documents", 3) ?? passthrough,
++    rejectForeignAccount,
++    run((ctx, req) => service.createApplication(ctx, parse(applicationBody, req.body), filesOf(req))),
++  );
++
++  router.use(customerErrorHandler);
++  return router;
++}
++
++/** Consistent JSON errors. Invalid codes must use 4xx other than 401 so the app does not sign the user out. */
++export function customerErrorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
++  if (err instanceof HttpError) {
++    return res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
++  }
++  if (err instanceof ZodError) {
++    return res.status(400).json({ message: err.issues[0]?.message ?? "Invalid request.", code: "VALIDATION" });
++  }
++  if (err instanceof NotImplementedError) {
++    return res.status(501).json({ message: err.message, code: "NOT_AVAILABLE" });
++  }
++  console.error("Unhandled customer API error:", err instanceof Error ? err.message : "unknown error");
++  res.status(500).json({ message: "Something went wrong. Please try again." });
++}
+diff -ruN -x node_modules a/services/api/src/customer/schemas.ts b/services/api/src/customer/schemas.ts
+--- a/services/api/src/customer/schemas.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/schemas.ts	2026-12-25 11:28:44.766671213 +0000
+@@ -0,0 +1,51 @@
++import { z } from "zod";
++
++const phone9 = z.string().regex(/^[79]\d{8}$/, "Enter a valid 9-digit mobile number.");
++
++export const consumptionQuery = z.object({
++  period: z.enum(["day", "week", "month"]),
++  offset: z.coerce.number().int().min(-100).max(0).default(0),
++});
++
++export const contactBody = z.object({
++  email: z.union([z.literal(""), z.string().trim().email("Enter a valid email address.")]),
++  address: z.string().trim().min(5, "Enter your residential address.").max(160),
++});
++
++export const phoneOtpBody = z.object({ phone: phone9 });
++export const phoneVerifyBody = z.object({ phone: phone9, code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code.") });
++
++export const paymentBody = z.object({
++  amount: z.number().positive().max(50000).multipleOf(0.01),
++  method: z.enum(["mtn", "airtel", "bank"]),
++  kind: z.enum(["bill", "credit"]),
++  payerNumber: phone9.optional(),
++});
++
++export const complaintBody = z.object({
++  category: z.string().trim().min(1).max(80),
++  subject: z.string().trim().min(5).max(80),
++  description: z.string().trim().min(20).max(600),
++  contactNumber: phone9,
++});
++
++export const leakBody = z.object({
++  leakType: z.string().trim().min(1).max(80),
++  location: z.string().trim().min(5).max(120),
++  description: z.string().trim().min(10).max(500),
++  contactNumber: phone9,
++});
++
++export const applicationBody = z.object({
++  fullName: z.string().trim().min(3).max(120),
++  nrc: z.string().trim().regex(/^\d{6}\/\d{2}\/\d$/, "Enter your NRC in the format 123456/10/1."),
++  phone: phone9,
++  email: z.string().trim().email(),
++  propertyAddress: z.string().trim().min(8).max(160),
++  applicationType: z.string().trim().min(1).max(80),
++});
++
++export const notificationPrefBody = z.object({
++  category: z.enum(["billing", "supply", "alert", "request", "tip"]),
++  enabled: z.boolean(),
++});
+diff -ruN -x node_modules a/services/api/src/customer/service.ts b/services/api/src/customer/service.ts
+--- a/services/api/src/customer/service.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/service.ts	2026-12-25 11:28:44.766663696 +0000
+@@ -0,0 +1,80 @@
++import { CustomerContext, NotImplementedError } from "./types";
++
++/**
++ * What the routes need from your data layer. Every method receives the verified
++ * CustomerContext and MUST scope every query by ctx.accountId (and ctx.userId for
++ * per-user data such as notification read state). Implement with Prisma.
++ */
++export interface CustomerService {
++  getMe(ctx: CustomerContext): Promise<unknown>;
++  getProfile(ctx: CustomerContext): Promise<unknown>;
++  getDashboard(ctx: CustomerContext): Promise<unknown>;
++  getBills(ctx: CustomerContext): Promise<unknown>;
++  getTransactions(ctx: CustomerContext): Promise<unknown>;
++  getConsumption(ctx: CustomerContext, q: { period: "day" | "week" | "month"; offset: number }): Promise<unknown>;
++
++  updateContact(ctx: CustomerContext, input: { email: string; address: string }): Promise<unknown>;
++  requestPhoneChangeOtp(ctx: CustomerContext, input: { phone: string }): Promise<unknown>;
++  confirmPhoneChange(ctx: CustomerContext, input: { phone: string; code: string }): Promise<unknown>;
++
++  createPayment(
++    ctx: CustomerContext,
++    input: { amount: number; method: "mtn" | "airtel" | "bank"; kind: "bill" | "credit"; payerNumber?: string },
++  ): Promise<unknown>;
++
++  listNotifications(ctx: CustomerContext): Promise<unknown>;
++  markNotificationRead(ctx: CustomerContext, id: string): Promise<unknown>;
++  markAllNotificationsRead(ctx: CustomerContext): Promise<unknown>;
++  deleteNotification(ctx: CustomerContext, id: string): Promise<unknown>;
++  restoreNotification(ctx: CustomerContext, id: string): Promise<unknown>;
++  setNotificationPreference(ctx: CustomerContext, input: { category: string; enabled: boolean }): Promise<unknown>;
++
++  createComplaint(
++    ctx: CustomerContext,
++    input: { category: string; subject: string; description: string; contactNumber: string },
++  ): Promise<unknown>;
++  createLeakReport(
++    ctx: CustomerContext,
++    input: { leakType: string; location: string; description: string; contactNumber: string },
++    files: unknown[],
++  ): Promise<unknown>;
++  createApplication(
++    ctx: CustomerContext,
++    input: {
++      fullName: string;
++      nrc: string;
++      phone: string;
++      email: string;
++      propertyAddress: string;
++      applicationType: string;
++    },
++    files: unknown[],
++  ): Promise<unknown>;
++}
++
++const todo = (feature: string) => async (): Promise<never> => {
++  throw new NotImplementedError(feature);
++};
++
++/** Default: every feature answers 501 until a real implementation is provided. No fake success. */
++export const notImplementedService: CustomerService = {
++  getMe: todo("Account lookup"),
++  getProfile: todo("Account profile"),
++  getDashboard: todo("The dashboard"),
++  getBills: todo("Bills"),
++  getTransactions: todo("Transactions"),
++  getConsumption: todo("Water usage"),
++  updateContact: todo("Profile updates"),
++  requestPhoneChangeOtp: todo("Phone number changes"),
++  confirmPhoneChange: todo("Phone number changes"),
++  createPayment: todo("Online payments"),
++  listNotifications: todo("Notifications"),
++  markNotificationRead: todo("Notifications"),
++  markAllNotificationsRead: todo("Notifications"),
++  deleteNotification: todo("Notifications"),
++  restoreNotification: todo("Notifications"),
++  setNotificationPreference: todo("Notification preferences"),
++  createComplaint: todo("Complaints"),
++  createLeakReport: todo("Leak reports"),
++  createApplication: todo("Water applications"),
++};
+diff -ruN -x node_modules a/services/api/src/customer/tokens.ts b/services/api/src/customer/tokens.ts
+--- a/services/api/src/customer/tokens.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/tokens.ts	2026-12-25 11:28:44.766636446 +0000
+@@ -0,0 +1,38 @@
++import jwt from "jsonwebtoken";
++
++export interface TokenOptions {
++  /** CUSTOMER_JWT_SECRET. Must be different from the staff/employee secret. */
++  secret: string;
++  issuer: string;
++  audience: string;
++  expiresIn?: jwt.SignOptions["expiresIn"];
++}
++
++export interface CustomerClaims {
++  sub: string; // user id
++  acc: string; // account id the session is for
++  typ: "customer";
++}
++
++export function signCustomerToken(subject: { userId: string; accountId: string }, o: TokenOptions): string {
++  const claims: CustomerClaims = { sub: subject.userId, acc: subject.accountId, typ: "customer" };
++  return jwt.sign(claims, o.secret, {
++    algorithm: "HS256",
++    issuer: o.issuer,
++    audience: o.audience,
++    expiresIn: o.expiresIn ?? "12h",
++  });
++}
++
++/** Throws unless the token is a valid, unexpired CUSTOMER token. Staff tokens are rejected. */
++export function verifyCustomerToken(token: string, o: TokenOptions): CustomerClaims {
++  const payload = jwt.verify(token, o.secret, {
++    algorithms: ["HS256"], // refuses "none" and any other algorithm
++    issuer: o.issuer,
++    audience: o.audience,
++  });
++  if (typeof payload === "string") throw new Error("Unexpected token payload.");
++  const { sub, acc, typ } = payload as Partial<CustomerClaims>;
++  if (typ !== "customer" || !sub || !acc) throw new Error("Not a customer token.");
++  return { sub, acc, typ };
++}
+diff -ruN -x node_modules a/services/api/src/customer/types.ts b/services/api/src/customer/types.ts
+--- a/services/api/src/customer/types.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/src/customer/types.ts	2026-12-25 11:28:44.766614790 +0000
+@@ -0,0 +1,45 @@
++import { Request } from "express";
++
++export type Role = "owner" | "tenant";
++export type MembershipStatus = "active" | "pending" | "revoked";
++
++/** A user's link to one customer account. Backed by your account-user table. */
++export interface Membership {
++  role: Role;
++  status: MembershipStatus;
++  accountNumber: string;
++}
++
++/** The only database access the guards need. Implement it with Prisma (see README). */
++export interface MembershipRepo {
++  findMembership(userId: string, accountId: string): Promise<Membership | null>;
++}
++
++/** Identity established by the guards. Handlers must use ONLY this to pick an account. */
++export interface CustomerContext {
++  userId: string;
++  accountId: string;
++  accountNumber: string;
++  role: Role;
++}
++
++export interface CustomerRequest extends Request {
++  customer?: CustomerContext;
++}
++
++export class HttpError extends Error {
++  constructor(
++    public status: number,
++    message: string,
++    public code?: string,
++  ) {
++    super(message);
++  }
++}
++
++/** Thrown by a service method that has no real implementation yet. Answered with 501, never a fake success. */
++export class NotImplementedError extends Error {
++  constructor(feature: string) {
++    super(`${feature} is not available yet.`);
++  }
++}
+diff -ruN -x node_modules a/services/api/tests/customer.security.test.ts b/services/api/tests/customer.security.test.ts
+--- a/services/api/tests/customer.security.test.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/services/api/tests/customer.security.test.ts	2026-12-25 11:28:44.767693659 +0000
+@@ -0,0 +1,233 @@
++import express from "express";
++import jwt from "jsonwebtoken";
++import request from "supertest";
++import { describe, expect, it } from "vitest";
++import {
++  CustomerContext,
++  CustomerService,
++  HttpError,
++  Membership,
++  MembershipRepo,
++  TokenOptions,
++  createCustomerRouter,
++  notImplementedService,
++  signCustomerToken,
++} from "../src/customer";
++
++const AUTH: TokenOptions = { secret: "customer-secret-for-tests", issuer: "nkana-api", audience: "nkana-customer-app" };
++const STAFF_SECRET = "staff-secret-for-tests";
++
++// users: owner and tenant of account A, a revoked and a pending member, and the owner of account B
++const MEMBERS: Record<string, Membership> = {
++  "owner-a:acc-a": { role: "owner", status: "active", accountNumber: "NW-A-001" },
++  "tenant-a:acc-a": { role: "tenant", status: "active", accountNumber: "NW-A-001" },
++  "revoked-a:acc-a": { role: "tenant", status: "revoked", accountNumber: "NW-A-001" },
++  "pending-a:acc-a": { role: "tenant", status: "pending", accountNumber: "NW-A-001" },
++  "owner-b:acc-b": { role: "owner", status: "active", accountNumber: "NW-B-002" },
++};
++const repo: MembershipRepo = { findMembership: async (u, a) => MEMBERS[`${u}:${a}`] ?? null };
++
++/** A service that records what it was asked and enforces per-account scoping like a real one must. */
++function recordingService() {
++  const calls: { method: string; ctx: CustomerContext; input?: unknown }[] = [];
++  const notificationsByAccount: Record<string, string[]> = { "acc-a": ["n-a1"], "acc-b": ["n-b1"] };
++  const rec = (method: string) => async (ctx: CustomerContext, input?: unknown) => {
++    calls.push({ method, ctx, input });
++    return { method, accountId: ctx.accountId };
++  };
++  const service: CustomerService = {
++    ...notImplementedService,
++    getMe: rec("getMe"),
++    getProfile: rec("getProfile"),
++    getBills: rec("getBills"),
++    getTransactions: rec("getTransactions"),
++    createPayment: rec("createPayment"),
++    createComplaint: rec("createComplaint"),
++    updateContact: rec("updateContact"),
++    createApplication: rec("createApplication"),
++    createLeakReport: rec("createLeakReport"),
++    confirmPhoneChange: async (_ctx, input) => {
++      if (input.code !== "123456") throw new HttpError(422, "That code is not correct.", "INVALID_CODE");
++      return { ok: true };
++    },
++    markNotificationRead: async (ctx, id) => {
++      calls.push({ method: "markNotificationRead", ctx, input: id });
++      if (!(notificationsByAccount[ctx.accountId] ?? []).includes(id)) throw new HttpError(404, "Not found.");
++      return { ok: true };
++    },
++  };
++  return { service, calls };
++}
++
++function makeApp(service: CustomerService = notImplementedService) {
++  const app = express();
++  app.use(express.json());
++  app.use("/api/v1", createCustomerRouter({ repo, auth: AUTH, service }));
++  return app;
++}
++
++const token = (userId: string, accountId: string, o: Partial<TokenOptions> = {}) =>
++  signCustomerToken({ userId, accountId }, { ...AUTH, ...o });
++const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
++
++const COMPLAINT = {
++  category: "No water supply",
++  subject: "No water since Monday",
++  description: "There has been no water in our street since Monday morning.",
++  contactNumber: "971234567",
++};
++
++describe("authentication: missing, invalid and expired tokens", () => {
++  const app = makeApp(recordingService().service);
++
++  it("no Authorization header -> 401", async () => {
++    await request(app).get("/api/v1/account/bills").expect(401);
++  });
++  it("garbage token -> 401", async () => {
++    await request(app).get("/api/v1/account/bills").set(bearer("not.a.jwt")).expect(401);
++  });
++  it("expired token -> 401", async () => {
++    const expired = jwt.sign({ sub: "owner-a", acc: "acc-a", typ: "customer" }, AUTH.secret, {
++      algorithm: "HS256", issuer: AUTH.issuer, audience: AUTH.audience, expiresIn: -10,
++    });
++    await request(app).get("/api/v1/account/bills").set(bearer(expired)).expect(401);
++  });
++  it("token signed with the wrong secret -> 401", async () => {
++    await request(app).get("/api/v1/account/bills").set(bearer(token("owner-a", "acc-a", { secret: "attacker" }))).expect(401);
++  });
++  it("unsigned ('alg: none') token -> 401", async () => {
++    const none = jwt.sign({ sub: "owner-a", acc: "acc-a", typ: "customer" }, "", { algorithm: "none", issuer: AUTH.issuer, audience: AUTH.audience });
++    await request(app).get("/api/v1/account/bills").set(bearer(none)).expect(401);
++  });
++  it("wrong audience -> 401", async () => {
++    await request(app).get("/api/v1/account/bills").set(bearer(token("owner-a", "acc-a", { audience: "somewhere-else" }))).expect(401);
++  });
++  it("a STAFF token is not accepted as a customer token (even with the customer secret)", async () => {
++    const staff = jwt.sign({ sub: "owner-a", acc: "acc-a", typ: "staff" }, AUTH.secret, {
++      algorithm: "HS256", issuer: AUTH.issuer, audience: AUTH.audience, expiresIn: 600,
++    });
++    await request(app).get("/api/v1/account/bills").set(bearer(staff)).expect(401);
++  });
++  it("a staff token signed with the staff secret -> 401", async () => {
++    const staff = jwt.sign({ sub: "owner-a", acc: "acc-a", typ: "staff" }, STAFF_SECRET, { algorithm: "HS256", expiresIn: 600 });
++    await request(app).get("/api/v1/account/bills").set(bearer(staff)).expect(401);
++  });
++  it("a token with no 'customer' type claim -> 401", async () => {
++    const untyped = jwt.sign({ sub: "owner-a", acc: "acc-a" }, AUTH.secret, {
++      algorithm: "HS256", issuer: AUTH.issuer, audience: AUTH.audience, expiresIn: 600,
++    });
++    await request(app).get("/api/v1/account/bills").set(bearer(untyped)).expect(401);
++  });
++  it("a valid token whose account link was removed -> 401", async () => {
++    await request(app).get("/api/v1/account/bills").set(bearer(token("owner-a", "acc-b"))).expect(401);
++  });
++});
++
++describe("membership status", () => {
++  const app = makeApp(recordingService().service);
++  it("revoked member -> 403", async () => {
++    await request(app).get("/api/v1/account/bills").set(bearer(token("revoked-a", "acc-a"))).expect(403);
++  });
++  it("pending member -> 403 on every kind of route", async () => {
++    const t = bearer(token("pending-a", "acc-a"));
++    await request(app).get("/api/v1/account/bills").set(t).expect(403);
++    await request(app).get("/api/v1/auth/me").set(t).expect(403);
++    await request(app).post("/api/v1/complaints").set(t).send(COMPLAINT).expect(403);
++  });
++});
++
++describe("owner and tenant permissions", () => {
++  const { service, calls } = recordingService();
++  const app = makeApp(service);
++  const owner = bearer(token("owner-a", "acc-a"));
++  const tenant = bearer(token("tenant-a", "acc-a"));
++
++  it("owner can read and write", async () => {
++    await request(app).get("/api/v1/account/bills").set(owner).expect(200);
++    await request(app).post("/api/v1/payments").set(owner).send({ amount: 50, method: "airtel", kind: "bill", payerNumber: "971234567" }).expect(200);
++    await request(app).post("/api/v1/account/profile").set(owner).send({ email: "a@b.co", address: "Plot 1, Kitwe" }).expect(200);
++  });
++  it("tenant can read account information", async () => {
++    const r = await request(app).get("/api/v1/account/bills").set(tenant).expect(200);
++    expect(r.body.accountId).toBe("acc-a");
++  });
++  it("tenant can submit a complaint", async () => {
++    await request(app).post("/api/v1/complaints").set(tenant).send(COMPLAINT).expect(200);
++  });
++  it("tenant CANNOT pay, change contact details, change the phone, or apply", async () => {
++    const before = calls.length;
++    await request(app).post("/api/v1/payments").set(tenant).send({ amount: 50, method: "mtn", kind: "bill", payerNumber: "961234567" }).expect(403);
++    await request(app).post("/api/v1/account/profile").set(tenant).send({ email: "", address: "Plot 9, Kitwe" }).expect(403);
++    await request(app).post("/api/v1/account/profile/phone/otp").set(tenant).send({ phone: "971234567" }).expect(403);
++    await request(app).post("/api/v1/applications").set(tenant).send({}).expect(403);
++    expect(calls.length).toBe(before); // the service was never reached
++  });
++});
++
++describe("one customer can never reach another customer's data", () => {
++  const { service, calls } = recordingService();
++  const app = makeApp(service);
++  const ownerA = bearer(token("owner-a", "acc-a"));
++
++  it("the account always comes from the token, not the request", async () => {
++    await request(app).get("/api/v1/account/bills").set(ownerA).expect(200);
++    expect(calls.at(-1)?.ctx.accountId).toBe("acc-a");
++  });
++  it("asking for another account in the query -> 403", async () => {
++    await request(app).get("/api/v1/account/bills?accountId=acc-b").set(ownerA).expect(403);
++    await request(app).get("/api/v1/account/bills?accountNumber=NW-B-002").set(ownerA).expect(403);
++  });
++  it("naming another account in the body -> 403", async () => {
++    await request(app).post("/api/v1/complaints").set(ownerA).send({ ...COMPLAINT, accountNumber: "NW-B-002" }).expect(403);
++    await request(app).post("/api/v1/payments").set(ownerA).send({ amount: 10, method: "bank", kind: "bill", accountId: "acc-b" }).expect(403);
++  });
++  it("naming your OWN account is fine", async () => {
++    await request(app).get("/api/v1/account/bills?accountNumber=nw-a-001").set(ownerA).expect(200);
++  });
++  it("another account's notification id is not found (service is scoped by the session)", async () => {
++    await request(app).post("/api/v1/notifications/n-b1/read").set(ownerA).expect(404);
++    await request(app).post("/api/v1/notifications/n-a1/read").set(ownerA).expect(200);
++  });
++  it("account B's owner cannot use account A's token details", async () => {
++    await request(app).get("/api/v1/account/bills").set(bearer(token("owner-b", "acc-a"))).expect(401);
++  });
++});
++
++describe("sensitive actions and failures", () => {
++  const app = makeApp(recordingService().service);
++  const owner = bearer(token("owner-a", "acc-a"));
++
++  it("wrong OTP code -> 422 INVALID_CODE (never 401, which would sign the user out)", async () => {
++    const r = await request(app).post("/api/v1/account/profile/phone/verify").set(owner).send({ phone: "971234567", code: "000000" });
++    expect(r.status).toBe(422);
++    expect(r.body.code).toBe("INVALID_CODE");
++  });
++  it("a malformed code is rejected by validation (400)", async () => {
++    await request(app).post("/api/v1/account/profile/phone/verify").set(owner).send({ phone: "971234567", code: "12" }).expect(400);
++  });
++  it("a correct code works (the real service decides, no hardcoded demo code in the router)", async () => {
++    await request(app).post("/api/v1/account/profile/phone/verify").set(owner).send({ phone: "971234567", code: "123456" }).expect(200);
++  });
++  it("validation: negative payment amount -> 400", async () => {
++    await request(app).post("/api/v1/payments").set(owner).send({ amount: -5, method: "mtn", kind: "bill" }).expect(400);
++  });
++});
++
++describe("features without a backend never pretend to work", () => {
++  const app = makeApp(); // default service: nothing implemented
++  const owner = bearer(token("owner-a", "acc-a"));
++
++  it("payments answer 501 'not available', not success", async () => {
++    const r = await request(app).post("/api/v1/payments").set(owner).send({ amount: 50, method: "mtn", kind: "bill", payerNumber: "961234567" });
++    expect(r.status).toBe(501);
++    expect(r.body.code).toBe("NOT_AVAILABLE");
++  });
++  it("complaints, bills and notifications also answer 501", async () => {
++    await request(app).post("/api/v1/complaints").set(owner).send(COMPLAINT).expect(501);
++    await request(app).get("/api/v1/account/bills").set(owner).expect(501);
++    await request(app).get("/api/v1/notifications").set(owner).expect(501);
++  });
++  it("authorization still runs first: no token -> 401, not 501", async () => {
++    await request(app).get("/api/v1/account/bills").expect(401);
++  });
++});

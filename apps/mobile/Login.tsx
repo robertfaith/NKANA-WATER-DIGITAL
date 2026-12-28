@@ -269,6 +269,7 @@ export default function LoginScreen({
     <ImageBackground
       source={require("../mobile/assets/water-bg.png")}
       style={styles.flex}
+      imageStyle={styles.backgroundImage}
       resizeMode="cover"
     >
       <KeyboardAvoidingView
@@ -321,12 +322,7 @@ export default function LoginScreen({
                   loading={loading}
                   onPress={handleLookup}
                 />
-                <View style={styles.demoHint}>
-                  <Text style={styles.demoHintTitle}>Presentation demo</Text>
-                  <Text style={styles.demoHintText}>
-                    Account: NW-2026-001{"\n"}Demo OTP: 123456
-                  </Text>
-                </View>
+              
               </>
             )}
 
@@ -571,7 +567,10 @@ function PhoneField({
 /* ------------------------------------------------------------------ */
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.bg },
+  flex: { flex: 1, backgroundColor: "transparent" },
+  backgroundImage: {
+    resizeMode: "cover",
+  },
   scrollContent: {
     paddingHorizontal: 24,
     paddingTop: 110,

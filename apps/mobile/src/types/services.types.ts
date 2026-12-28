@@ -10,8 +10,9 @@ export interface Customer {
   accountNumber: string;
   meterNumber: string;
   accountType: AccountType;
+  role: "owner" | "tenant"; // the signed-in user's role on this account
   waterCreditM3: number; // prepaid only
-  tariffPerM3: number; // demonstration tariff in ZMW
+  tariffPerM3: number; // ZMW per m³
 }
 
 export interface BillLine {
@@ -55,6 +56,9 @@ export interface PaymentRequest {
 export interface PaymentResult {
   reference: string;
   date: string;
+  /** "completed" only when the provider has confirmed the payment. */
+  status: "completed" | "pending" | "failed";
+  message?: string;
   creditM3?: number;
   token?: string;
 }

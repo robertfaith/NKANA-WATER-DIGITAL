@@ -34,9 +34,6 @@ export const QUICK_CREDIT_AMOUNTS = [20, 50, 100, 200];
 export const MIN_PAYMENT = 1;
 export const MAX_CREDIT_PURCHASE = 5000;
 
-/** The one-time code accepted by the simulated phone verification. */
-export const DEMO_OTP = "123456";
-
 export interface PaymentMethodOption {
   id: PaymentMethod;
   label: string;
@@ -69,8 +66,8 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
   },
   {
     id: "bank",
-    label: "Bank payment (demonstration)",
-    description: "Simulated bank transfer",
+    label: "Bank payment",
+    description: "Pay from your bank account",
     icon: "business-outline",
     color: COLORS.primary,
     bg: COLORS.infoBg,

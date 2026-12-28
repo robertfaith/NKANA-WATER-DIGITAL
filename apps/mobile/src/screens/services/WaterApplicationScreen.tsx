@@ -6,12 +6,13 @@ import CheckboxRow from "../../components/services/CheckboxRow";
 import FormField from "../../components/services/FormField";
 import Notice from "../../components/services/Notice";
 import SelectField from "../../components/services/SelectField";
+import OwnerOnly from "../../components/services/OwnerOnly";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
 import SuccessView from "../../components/services/SuccessView";
 import UploadBox from "../../components/services/UploadBox";
 import { APPLICATION_TYPES } from "../../constants/serviceOptions";
 import { useCustomerStore } from "../../services/customerStore";
-import { submitApplication } from "../../services/simulatedApi";
+import { submitApplication } from "../../services/customerApi";
 import { PickedFile, SubmissionResult } from "../../types/services.types";
 import { formatDateTime } from "../../utils/formatDateTime";
 import { isValidEmail, isValidNrc, isValidPhone, normalizePhone } from "../../utils/validation";
@@ -22,7 +23,7 @@ type Errors = Partial<
   Record<"name" | "nrc" | "phone" | "email" | "address" | "type" | "documents" | "declaration", string>
 >;
 
-export default function WaterApplicationScreen() {
+function WaterApplicationForm() {
   const router = useRouter();
   const { customer } = useCustomerStore();
 
@@ -99,7 +100,7 @@ export default function WaterApplicationScreen() {
       <ServiceScreenLayout title="Water Application" subtitle="Application received" onBack={() => router.replace("/services")}>
         <SuccessView
           title="Application submitted"
-          message="Thank you. In the live system, Nkana Water would review your documents and contact you about the next steps."
+          message="Thank you. Nkana Water will review your documents and contact you about the next steps."
           referenceLabel="APPLICATION REFERENCE"
           reference={result.reference}
           rows={[
@@ -109,7 +110,6 @@ export default function WaterApplicationScreen() {
             { label: "Documents", value: `${docs.length} attached` },
             { label: "Submitted", value: formatDateTime(result.submittedAt) },
           ]}
-          demoNote="Demonstration reference. This application was not sent to a real system."
           primaryLabel="Back to Services"
           onPrimary={() => router.replace("/services")}
         />
@@ -223,5 +223,13 @@ export default function WaterApplicationScreen() {
 
       <AppButton label="Submit application" onPress={submit} loading={busy} />
     </ServiceScreenLayout>
+  );
+}
+
+export default function WaterApplicationScreen() {
+  return (
+    <OwnerOnly title="Water Application" action="apply for water services">
+      <WaterApplicationForm />
+    </OwnerOnly>
   );
 }

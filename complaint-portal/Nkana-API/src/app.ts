@@ -29,6 +29,7 @@ app.get('/api/v1/audit-logs', authenticate, requireRole('ADMIN'), async (_req, r
   res.json(await prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }));
 });
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const onError: ErrorRequestHandler = (err, _req, res, _next) => {
   const status = err instanceof multer.MulterError ? 400 : (err.status ?? 500);
   if (status >= 500) console.error(err);

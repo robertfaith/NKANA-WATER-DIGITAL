@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import type { ComplaintPriority } from "../../types/complaints";
 
 export type PriorityFilter = "All" | ComplaintPriority;

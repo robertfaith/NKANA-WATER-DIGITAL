@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import type { ComplaintStatus } from "../../types/complaints";
 
 export type MyStatusFilter = "All" | ComplaintStatus;

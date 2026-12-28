@@ -11,7 +11,7 @@ import SuccessView from "../../components/services/SuccessView";
 import UploadBox from "../../components/services/UploadBox";
 import { LEAK_TYPES } from "../../constants/serviceOptions";
 import { useCustomerStore } from "../../services/customerStore";
-import { submitLeakReport } from "../../services/simulatedApi";
+import { submitLeakReport } from "../../services/customerApi";
 import { PickedFile, SubmissionResult } from "../../types/services.types";
 import { formatDateTime } from "../../utils/formatDateTime";
 import { isValidPhone, normalizePhone } from "../../utils/validation";
@@ -106,7 +106,7 @@ export default function ReportLeakScreen() {
       <ServiceScreenLayout title="Report a Leak" subtitle="Report received" onBack={() => router.replace("/services")}>
         <SuccessView
           title="Leak report submitted"
-          message="Thank you for reporting. In the live system, a technician would be assigned to check the leak."
+          message="Thank you for reporting. A technician will be assigned to check the leak."
           referenceLabel="REPORT REFERENCE"
           reference={result.reference}
           rows={[
@@ -115,7 +115,6 @@ export default function ReportLeakScreen() {
             { label: "Photo attached", value: photos.length > 0 ? "Yes" : "No" },
             { label: "Submitted", value: formatDateTime(result.submittedAt) },
           ]}
-          demoNote="Demonstration reference. This report was not sent to a real system."
           primaryLabel="Back to Services"
           onPrimary={() => router.replace("/services")}
         />

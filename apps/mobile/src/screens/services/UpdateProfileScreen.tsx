@@ -3,14 +3,15 @@ import AppButton from "../../components/common/AppButton";
 import FormField from "../../components/services/FormField";
 import Notice from "../../components/services/Notice";
 import OtpModal from "../../components/services/OtpModal";
+import OwnerOnly from "../../components/services/OwnerOnly";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
-import { confirmPhoneChange, requestPhoneChangeOtp } from "../../services/simulatedApi";
+import { confirmPhoneChange, requestPhoneChangeOtp, updateContactDetails } from "../../services/customerApi";
 import { customerStore, useCustomerStore } from "../../services/customerStore";
 import { formatPhone, isValidEmail, isValidPhone, normalizePhone } from "../../utils/validation";
 
 type Errors = Partial<Record<"phone" | "email" | "address", string>>;
 
-export default function UpdateProfileScreen() {
+function UpdateProfileForm() {
   const { customer } = useCustomerStore();
 
   const [phone, setPhone] = useState(customer.phone);
@@ -22,8 +23,10 @@ export default function UpdateProfileScreen() {
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  const phoneChanged = normalizePhone(phone) !== customer.phone;
-  const dirty = phoneChanged || email.trim() !== customer.email || address.trim() !== customer.address;
+  const newPhone = normalizePhone(phone);
+  const phoneChanged = newPhone !== customer.phone;
+  const detailsChanged = email.trim() !== customer.email || address.trim() !== customer.address;
+  const dirty = phoneChanged || detailsChanged;
 
   const touch = (key?: keyof Errors) => {
     setSaved(false);
@@ -40,39 +43,26 @@ export default function UpdateProfileScreen() {
     return Object.keys(next).length === 0;
   };
 
-  const commit = () => {
-    customerStore.updateContact({
-      phone: normalizePhone(phone),
-      email: email.trim(),
-      address: address.trim(),
-    });
-    setPhone(normalizePhone(phone));
-    setSaved(true);
-  };
-
   const save = async () => {
     setSaved(false);
     setFailure(null);
     if (!validate()) return;
 
-    if (phoneChanged) {
-      // Changing the registered mobile number needs verification (it is used to log in).
-      try {
-        setBusy(true);
-        await requestPhoneChangeOtp(normalizePhone(phone));
-        setOtpOpen(true);
-      } catch {
-        setFailure("We could not send a verification code. Try again.");
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-
     try {
       setBusy(true);
-      await new Promise<void>((r) => setTimeout(r, 700)); // simulated save
-      commit();
+      // Email and address are saved straight away.
+      if (detailsChanged) {
+        customerStore.applyProfile(await updateContactDetails({ email: email.trim(), address: address.trim() }));
+      }
+      // The phone number is also the sign-in number, so it needs a code sent to the NEW number.
+      if (phoneChanged) {
+        await requestPhoneChangeOtp(newPhone);
+        setOtpOpen(true);
+        return;
+      }
+      setSaved(true);
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : "Your changes could not be saved. Try again.");
     } finally {
       setBusy(false);
     }
@@ -137,14 +127,22 @@ export default function UpdateProfileScreen() {
 
       <OtpModal
         visible={otpOpen}
-        phoneLabel={formatPhone(normalizePhone(phone))}
+        phoneLabel={formatPhone(newPhone)}
         onVerify={async (code) => {
-          await confirmPhoneChange(code);
+          customerStore.applyProfile(await confirmPhoneChange(newPhone, code));
           setOtpOpen(false);
-          commit();
+          setSaved(true);
         }}
         onCancel={() => setOtpOpen(false)}
       />
     </ServiceScreenLayout>
+  );
+}
+
+export default function UpdateProfileScreen() {
+  return (
+    <OwnerOnly title="Update Profile" action="change contact details">
+      <UpdateProfileForm />
+    </OwnerOnly>
   );
 }

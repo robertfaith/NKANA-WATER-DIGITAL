@@ -20,6 +20,12 @@ function ActivityFeed({ items }: { items: ActivityItem[] }) {
     <section className="rounded-2xl border border-[#E4EBF0] bg-white p-5 shadow-sm">
       <h2 className="text-base font-semibold text-[#102F46]">Recent activity</h2>
 
+      {items.length === 0 && (
+        <p className="py-12 text-center text-sm text-[#6F7F8A]">
+          No activity matches the selected filters.
+        </p>
+      )}
+
       <ul className="mt-4 space-y-5">
         {items.map(({ id, type, message, time }) => {
           const { Icon, style } = icons[type];

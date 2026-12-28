@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { USE_MOCK_DATA } from "../constants/config";
-import { api } from "./api";
 import { buildMockNotifications } from "./mockNotifications";
 import { AppNotification, NotificationCategory, NotificationPrefs } from "./notifications.types";
+import { api } from "./api";
+import { onSessionEnd } from "./session";
 
 interface State {
   items: AppNotification[];
@@ -13,12 +14,15 @@ interface State {
 
 const DEFAULT_PREFS: NotificationPrefs = { billing: true, supply: true, alert: true, request: true, tip: true };
 
-let state: State = {
+const initial = (): State => ({
+  // Mock data only in an explicit development opt-in (see constants/config.ts).
   items: USE_MOCK_DATA ? buildMockNotifications() : [],
   prefs: { ...DEFAULT_PREFS },
   status: USE_MOCK_DATA ? "ready" : "idle",
   error: null,
-};
+});
+
+let state: State = initial();
 
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -41,15 +45,19 @@ async function remote(request: () => Promise<unknown>, rollback: () => void) {
 }
 
 /**
- * Prototype store with optimistic updates. Server endpoints it expects:
- *   GET  /api/notifications
- *   POST /api/notifications/:id/read
- *   POST /api/notifications/read-all
- *   POST /api/notifications/:id/delete   and   /restore
- *   POST /api/notifications/preferences
+ * Notification store with optimistic updates. Server endpoints it expects:
+ *   GET  /notifications
+ *   POST /notifications/:id/read
+ *   POST /notifications/read-all
+ *   POST /notifications/:id/delete   and   /restore
+ *   POST /notifications/preferences
  */
 export const notificationStore = {
   getState: () => state,
+  reset() {
+    state = initial();
+    emit();
+  },
   subscribe: (listener: () => void) => {
     listeners.add(listener);
     return () => {
@@ -59,12 +67,12 @@ export const notificationStore = {
 
   async load() {
     if (USE_MOCK_DATA) {
-      await delay(450); // lets pull-to-refresh be demonstrated
+      await delay(450); // mock mode only: gives the refresh button something to wait for
       return;
     }
     set({ status: "loading", error: null });
     try {
-      const items = await api.get<AppNotification[]>("/api/notifications");
+      const items = await api.get<AppNotification[]>("/notifications");
       set({ items: sortNewest(items), status: "ready" });
     } catch (e) {
       set({ status: "error", error: e instanceof Error ? e.message : "Could not load notifications." });
@@ -76,7 +84,7 @@ export const notificationStore = {
     if (!target || target.read) return;
     set({ items: state.items.map((n) => (n.id === id ? { ...n, read: true } : n)) });
     void remote(
-      () => api.post(`/api/notifications/${id}/read`, {}, true),
+      () => api.post(`/notifications/${id}/read`, {}),
       () => set({ items: state.items.map((n) => (n.id === id ? { ...n, read: false } : n)) }),
     );
   },
@@ -86,7 +94,7 @@ export const notificationStore = {
     if (unreadIds.length === 0) return;
     set({ items: state.items.map((n) => ({ ...n, read: true })) });
     void remote(
-      () => api.post("/api/notifications/read-all", {}, true),
+      () => api.post("/notifications/read-all", {}),
       () => set({ items: state.items.map((n) => (unreadIds.includes(n.id) ? { ...n, read: false } : n)) }),
     );
   },
@@ -97,7 +105,7 @@ export const notificationStore = {
     if (!target) return null;
     set({ items: state.items.filter((n) => n.id !== id) });
     void remote(
-      () => api.post(`/api/notifications/${id}/delete`, {}, true),
+      () => api.post(`/notifications/${id}/delete`, {}),
       () => set({ items: sortNewest([...state.items, target]) }),
     );
     return target;
@@ -107,7 +115,7 @@ export const notificationStore = {
     if (state.items.some((n) => n.id === item.id)) return;
     set({ items: sortNewest([...state.items, item]) });
     void remote(
-      () => api.post(`/api/notifications/${item.id}/restore`, {}, true),
+      () => api.post(`/notifications/${item.id}/restore`, {}),
       () => set({ items: state.items.filter((n) => n.id !== item.id) }),
     );
   },
@@ -116,11 +124,13 @@ export const notificationStore = {
     const previous = state.prefs[category];
     set({ prefs: { ...state.prefs, [category]: enabled } });
     void remote(
-      () => api.post("/api/notifications/preferences", { category, enabled }, true),
+      () => api.post("/notifications/preferences", { category, enabled }),
       () => set({ prefs: { ...state.prefs, [category]: previous } }),
     );
   },
 };
+
+onSessionEnd(() => notificationStore.reset());
 
 const countUnread = () => state.items.filter((n) => !n.read).length;
 

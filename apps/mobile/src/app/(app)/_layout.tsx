@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import AuthGuard from "../../components/auth/AuthGuard";
 import { COLORS } from "../../constants/colors";
 
 export default function AppTabsLayout() {
   return (
+    <AuthGuard>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -67,5 +69,6 @@ export default function AppTabsLayout() {
         }}
       />
     </Tabs>
+    </AuthGuard>
   );
 }

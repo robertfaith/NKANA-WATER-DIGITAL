@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { COLORS } from "../../constants/colors";
-import { DEMO_OTP } from "../../constants/serviceOptions";
 import AppButton from "../common/AppButton";
 
 interface Props {
@@ -49,8 +48,6 @@ export default function OtpModal({ visible, phoneLabel, onVerify, onCancel }: Pr
           <Text style={styles.text}>
             Enter the 6-digit code sent to <Text style={styles.bold}>{phoneLabel}</Text>.
           </Text>
-          <Text style={styles.demo}>Demonstration: use code {DEMO_OTP}. No SMS is sent.</Text>
-
           <TextInput
             value={code}
             onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))}

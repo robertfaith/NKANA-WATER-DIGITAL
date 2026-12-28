@@ -195,7 +195,7 @@ export default function ConsumptionScreen() {
             bg="#E8F7EE"
             value={formatCurrency(estimatedCharge)}
             label="Est. charge"
-            sub="Demo tariff"
+            sub="Estimate"
           />
         )}
       </View>
@@ -215,7 +215,7 @@ export default function ConsumptionScreen() {
       <TipsCard tips={tips} />
 
       <Text style={styles.footnote}>
-        Demonstration data. Real readings will come from your meter once the system is connected.
+        Usage is based on the readings recorded for your meter.
       </Text>
     </ServiceScreenLayout>
   );

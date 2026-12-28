@@ -17,6 +17,8 @@ import type { DateRange, StatusFilter } from "../../types/complaints";
 
 import bannerImage from "../../assets/slide45.jfif";
 
+const complaintsPageLoadedAt = Date.now();
+
 function Complaints() {
   const allComplaints = useComplaints();
 
@@ -27,7 +29,7 @@ function Complaints() {
   // Complaints inside the chosen date range, newest first
   const inRange = useMemo(() => {
     const days = dateRanges.find((item) => item.key === range)?.days ?? 90;
-    const cutoff = Date.now() - days * 86_400_000;
+    const cutoff = complaintsPageLoadedAt - days * 86_400_000;
 
     return allComplaints
       .filter((complaint) => new Date(complaint.receivedAt).getTime() >= cutoff)

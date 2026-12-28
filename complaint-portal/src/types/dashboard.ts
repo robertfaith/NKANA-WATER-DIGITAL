@@ -52,3 +52,9 @@ export interface DashboardUser {
   role: string;
   unreadNotifications: number;
 }
+
+export interface DepartmentShare {
+  name: string;
+  value: number;
+  color: string;
+}

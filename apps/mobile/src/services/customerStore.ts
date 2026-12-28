@@ -1,45 +1,42 @@
 import { useSyncExternalStore } from "react";
+import { USE_MOCK_DATA } from "../constants/config";
 import { mockBills } from "../data/mockBills";
 import { mockCustomer } from "../data/mockCustomer";
 import { mockPayments } from "../data/mockPayments";
-import { AccountType, Bill, Customer, PaymentRecord } from "../types/services.types";
-import { round2 } from "../utils/billing";
+import { Bill, Customer, PaymentRecord } from "../types/services.types";
+import { api } from "./api";
+import { onSessionEnd } from "./session";
 
 interface State {
-  customer: Customer;
+  customer: Customer | null;
   bills: Bill[];
   payments: PaymentRecord[];
+  status: "idle" | "loading" | "ready" | "error";
+  error: string | null;
 }
 
-let state: State = {
-  customer: { ...mockCustomer },
-  bills: mockBills,
-  payments: mockPayments,
+const initial = (): State => ({ customer: null, bills: [], payments: [], status: "idle", error: null });
+
+let state: State = initial();
+const listeners = new Set<() => void>();
+const set = (patch: Partial<State>) => {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
 };
 
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
+async function fetchAll() {
+  // Development-only opt-in. Never true in production builds (see constants/config.ts).
+  if (USE_MOCK_DATA) return { customer: { ...mockCustomer }, bills: mockBills, payments: mockPayments };
 
-/** Pays the oldest bills first. */
-function applyToBills(bills: Bill[], amount: number): Bill[] {
-  let remaining = amount;
-  const updated = new Map<string, Bill>();
-  const oldestFirst = [...bills].sort((a, b) => a.issuedDate.localeCompare(b.issuedDate));
-  for (const bill of oldestFirst) {
-    const owed = round2(bill.amount - bill.paidAmount);
-    if (owed <= 0 || remaining <= 0) continue;
-    const pay = Math.min(owed, remaining);
-    remaining = round2(remaining - pay);
-    const paidAmount = round2(bill.paidAmount + pay);
-    updated.set(bill.id, { ...bill, paidAmount, status: paidAmount >= bill.amount ? "paid" : "partial" });
-  }
-  return bills.map((b) => updated.get(b.id) ?? b);
+  const [customer, bills, payments] = await Promise.all([
+    api.get<Customer>("/account/profile"),
+    api.get<Bill[]>("/account/bills"),
+    api.get<PaymentRecord[]>("/account/transactions"),
+  ]);
+  return { customer, bills, payments };
 }
 
-/**
- * In-memory prototype store. When the Express/PostgreSQL API exists, replace
- * these methods with API calls and keep the same hook for the screens.
- */
+/** Account data for the signed-in customer, loaded from the API. */
 export const customerStore = {
   getState: () => state,
   subscribe: (listener: () => void) => {
@@ -49,28 +46,44 @@ export const customerStore = {
     };
   },
 
-  /** Demonstration helper: lets the presenter show both account types. */
-  setAccountType(accountType: AccountType) {
-    state = { ...state, customer: { ...state.customer, accountType } };
-    emit();
+  async load() {
+    set({ status: "loading", error: null });
+    try {
+      set({ ...(await fetchAll()), status: "ready" });
+    } catch (e) {
+      set({ status: "error", error: e instanceof Error ? e.message : "Could not load your account." });
+    }
   },
 
-  updateContact(patch: Partial<Pick<Customer, "phone" | "email" | "address">>) {
-    state = { ...state, customer: { ...state.customer, ...patch } };
-    emit();
+  /** Quietly re-reads the server's version (for example after a payment). */
+  async refresh() {
+    try {
+      set({ ...(await fetchAll()), status: "ready" });
+    } catch {
+      // keep what is on screen; the next load will retry
+    }
   },
 
-  recordPayment(record: PaymentRecord) {
-    const customer =
-      record.kind === "credit"
-        ? { ...state.customer, waterCreditM3: round2(state.customer.waterCreditM3 + (record.creditM3 ?? 0)) }
-        : state.customer;
-    const bills = record.kind === "bill" ? applyToBills(state.bills, record.amount) : state.bills;
-    state = { customer, bills, payments: [record, ...state.payments] };
-    emit();
+  /** Use the profile the server returned after a successful change. */
+  applyProfile(customer: Customer) {
+    set({ customer });
+  },
+
+  reset() {
+    state = initial();
+    listeners.forEach((l) => l());
   },
 };
 
-export function useCustomerStore(): State {
-  return useSyncExternalStore(customerStore.subscribe, customerStore.getState, customerStore.getState);
+onSessionEnd(() => customerStore.reset());
+
+const subscribe = customerStore.subscribe;
+export const useCustomerStatus = () => useSyncExternalStore(subscribe, () => state.status, () => state.status);
+export const useCustomerError = () => useSyncExternalStore(subscribe, () => state.error, () => state.error);
+
+/** Only call inside <CustomerDataGate>, which guarantees the data is loaded. */
+export function useCustomerStore(): { customer: Customer; bills: Bill[]; payments: PaymentRecord[] } {
+  const s = useSyncExternalStore(subscribe, customerStore.getState, customerStore.getState);
+  if (!s.customer) throw new Error("Customer data is not loaded. Render this screen inside <CustomerDataGate>.");
+  return { customer: s.customer, bills: s.bills, payments: s.payments };
 }

@@ -162,6 +162,7 @@ export async function getProfile(userId: string, accountId: string) {
   );
   if (!row) throw new HttpError(401, "Session no longer valid.");
   return {
+    userId,
     accountNumber: row.account_number,
     customerName: row.customer_name,
     balance: Number(row.balance),

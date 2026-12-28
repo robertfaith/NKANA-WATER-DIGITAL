@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
 import Header from "../components/layout/Header";
@@ -13,19 +13,56 @@ const currentUser = {
   userRole: "SYSTEM_ADMIN" as UserRole,
 };
 
+const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
+const ACTIVITY_EVENTS = [
+  "mousemove",
+  "mousedown",
+  "keydown",
+  "touchstart",
+  "scroll",
+  "pointerdown",
+] as const;
+
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const inactivityTimerRef = useRef<number | null>(null);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
+    navigate("/login", { replace: true });
+
     try {
       await apiRequest<void>("/auth/logout", { method: "POST" });
     } catch {
-      // Clear the local session even if the API request fails.
-    } finally {
-      navigate("/login", { replace: true });
+      // The UI session is cleared even if the API request fails.
     }
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    const resetInactivityTimer = () => {
+      if (inactivityTimerRef.current !== null) {
+        window.clearTimeout(inactivityTimerRef.current);
+      }
+
+      inactivityTimerRef.current = window.setTimeout(() => {
+        void handleLogout();
+      }, INACTIVITY_TIMEOUT_MS);
+    };
+
+    resetInactivityTimer();
+    ACTIVITY_EVENTS.forEach((eventName) => {
+      window.addEventListener(eventName, resetInactivityTimer, { passive: true });
+    });
+
+    return () => {
+      if (inactivityTimerRef.current !== null) {
+        window.clearTimeout(inactivityTimerRef.current);
+      }
+      ACTIVITY_EVENTS.forEach((eventName) => {
+        window.removeEventListener(eventName, resetInactivityTimer);
+      });
+    };
+  }, [handleLogout]);
 
   return (
     <div className="flex min-h-screen w-full bg-[#F4F7FA]">

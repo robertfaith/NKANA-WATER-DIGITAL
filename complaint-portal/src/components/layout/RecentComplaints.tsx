@@ -37,6 +37,13 @@ function RecentComplaints({ complaints }: { complaints: RecentComplaint[] }) {
           </thead>
 
           <tbody className="divide-y divide-[#EEF2F5]">
+            {complaints.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-5 py-12 text-center text-sm text-[#6F7F8A]">
+                  No complaints match the selected filters.
+                </td>
+              </tr>
+            )}
             {complaints.map((complaint) => (
               <tr key={complaint.id} className="hover:bg-[#F9FBFC]">
                 <td className="whitespace-nowrap px-5 py-4 font-semibold text-[#102F46]">

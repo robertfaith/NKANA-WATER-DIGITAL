@@ -6,7 +6,7 @@ import AppHeader from "../components/common/AppHeader";
 import LoadingScreen from "../components/common/LoadingScreen";
 import { COLORS } from "../constants/colors";
 import { getDashboard } from "../services/accountService";
-import { clearToken } from "../services/api";
+import { sessionStore } from "../services/session";
 import { DashboardData } from "../types/dashboard.types";
 
 function Row({ label, value }: { label: string; value?: string }) {
@@ -28,7 +28,7 @@ export default function ProfileScreen() {
   }, []);
 
   const logout = async () => {
-    await clearToken();
+    await sessionStore.signOut();
     router.replace("/");
   };
 
@@ -53,7 +53,6 @@ export default function ProfileScreen() {
           <Row label="Address" value={data.account.address} />
           <Row label="Mobile number" value={data.user.phone} />
           <Row label="Status" value={data.account.status === "active" ? "Active" : "Suspended"} />
-         { /*<Row label="Meter Status" value={data.Meter.status === "Prepaid" ? "Prepaid" : "Postpaid"} />*/}
         </View>
 
         <AppButton label="Log out" variant="outline" onPress={logout} />

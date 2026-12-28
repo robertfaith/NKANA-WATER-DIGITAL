@@ -1,6 +1,6 @@
 import { Period } from "../types/consumption.types";
 
-/** Demonstration household goal. A real goal can come from the account settings. */
+/** Household goal used by the development mock data. Real goals come from the API. */
 export const DAILY_GOAL_LITRES = 750;
 
 /** Litres used between midnight and 5am above which we warn about a possible leak. */

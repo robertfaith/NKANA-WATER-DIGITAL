@@ -1,59 +1,37 @@
-import { useRouter } from "expo-router";
-import LoginScreen, { AccountInfo, OtpRequest, OtpVerifyResult } from "../../Login";
-import {
-  lookupAccount,
-  requestOtp,
-  saveToken,
-  verifyOtp,
-} from "../services/api";
+import { Redirect, useRouter } from "expo-router";
+import { useEffect } from "react";
+import { SessionUnreachable } from "../components/common/SessionGate";
+import LoadingScreen from "../components/common/LoadingScreen";
+import LoginScreen from "../../Login";
+import { lookupAccount, requestOtp, verifyOtp } from "../services/api";
+import { sessionStore, useSession } from "../services/session";
 
-export default function LoginRoute() {
+export default function Index() {
   const router = useRouter();
+  const { status, message } = useSession();
 
-  const onLookupAccount = async (value: string): Promise<AccountInfo> => {
-    if (value.trim().toUpperCase() === "NW-2026-001") {
-      return {
-        accountNumber: "NW-2026-001",
-        maskedPhone: "+260 97*** 456",
-      };
-    }
-    return lookupAccount(value);
-  };
+  useEffect(() => {
+    sessionStore.ensureRestored();
+  }, []);
 
-  const onRequestOtp = async (request: OtpRequest): Promise<void> => {
-    if (request.accountNumber === "NW-2026-001") return;
-    await requestOtp(request);
-  };
-
-  const onVerifyOtp = async (
-    request: OtpRequest,
-    code: string,
-  ): Promise<OtpVerifyResult> => {
-    if (
-      request.accountNumber === "NW-2026-001" &&
-      code === "123456"
-    ) {
-      await saveToken("presentation-demo-token");
-      router.replace("/dashboard");
-      return { status: "approved" };
-    }
-    if (request.accountNumber === "NW-2026-001") {
-      throw new Error("For the presentation demo, use code 123456.");
-    }
-    const result = await verifyOtp(request, code);
-    if (result.status === "approved") {
-      await saveToken(result.token);
-      router.replace("/dashboard");
-    }
-    return result;
-  };
+  if (status === "restoring") return <LoadingScreen message="Checking your session…" />;
+  if (status === "unreachable") return <SessionUnreachable message={message} />;
+  if (status === "authenticated") return <Redirect href="/dashboard" />;
 
   return (
     <LoginScreen
-      onLookupAccount={onLookupAccount}
-      onRequestOtp={onRequestOtp}
-      onVerifyOtp={onVerifyOtp}
-      onOpenApplication={() => router.push("/service/water-application")}
+      onLookupAccount={lookupAccount}
+      onRequestOtp={async (req) => {
+        await requestOtp(req);
+      }}
+      onVerifyOtp={async (req, code) => {
+        const r = await verifyOtp(req, code);
+        if (r.status === "approved") {
+          await sessionStore.signIn(r.token); // validated with /auth/me before it is kept
+          router.replace("/dashboard");
+        }
+        return { status: r.status };
+      }}
     />
   );
 }

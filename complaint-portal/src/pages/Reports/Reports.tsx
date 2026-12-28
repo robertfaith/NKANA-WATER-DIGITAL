@@ -28,13 +28,14 @@ import {
 import bannerImage from "../../assets/slide45.jfif";
 
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const reportsPageLoadedAt = Date.now();
 
 function Reports() {
   const allComplaints = useComplaints();
   const [range, setRange] = useState<DateRange>("30d");
 
   const report = useMemo(() => {
-    const now = Date.now();
+    const now = reportsPageLoadedAt;
     const cohort = receivedInRange(allComplaints, range, now);
     const avgMs = averageResolutionMs(cohort);
 

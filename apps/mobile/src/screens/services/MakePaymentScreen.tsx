@@ -6,6 +6,7 @@ import AppButton from "../../components/common/AppButton";
 import AccountSummaryCard from "../../components/services/AccountSummaryCard";
 import FormField from "../../components/services/FormField";
 import Notice from "../../components/services/Notice";
+import OwnerOnly from "../../components/services/OwnerOnly";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
 import SuccessView from "../../components/services/SuccessView";
 import SummaryRows from "../../components/services/SummaryRows";
@@ -17,7 +18,7 @@ import {
   QUICK_CREDIT_AMOUNTS,
 } from "../../constants/serviceOptions";
 import { customerStore, useCustomerStore } from "../../services/customerStore";
-import { simulatePayment } from "../../services/simulatedApi";
+import { createPayment } from "../../services/customerApi";
 import { PaymentMethod, PaymentResult } from "../../types/services.types";
 import { round2, totalOutstanding } from "../../utils/billing";
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -27,7 +28,7 @@ import { formatPhone, normalizePhone, parseAmount } from "../../utils/validation
 type Step = "form" | "review" | "success";
 type Errors = { amount?: string; method?: string; payer?: string };
 
-export default function MakePaymentScreen() {
+function MakePaymentFlow() {
   const router = useRouter();
   const params = useLocalSearchParams<{ amount?: string }>();
   const { customer, bills } = useCustomerStore();
@@ -97,21 +98,17 @@ export default function MakePaymentScreen() {
     setFailure(null);
     try {
       const kind = prepaid ? "credit" : "bill";
-      const res = await simulatePayment(
-        { amount, method, kind, payerNumber: isMobileMoney ? normalizePhone(payer) : undefined },
-        customer.tariffPerM3,
-      );
-      customerStore.recordPayment({
-        id: res.reference,
-        reference: res.reference,
-        kind,
+      const res = await createPayment({
         amount,
         method,
-        date: res.date,
-        status: "completed",
-        creditM3: res.creditM3,
-        token: res.token,
+        kind,
+        payerNumber: isMobileMoney ? normalizePhone(payer) : undefined,
       });
+      if (res.status === "failed") {
+        setFailure(res.message ?? "The payment was not completed.");
+        return;
+      }
+      await customerStore.refresh();
       setResult(res);
       setStep("success");
     } catch (e) {
@@ -123,30 +120,38 @@ export default function MakePaymentScreen() {
 
   /* ------------------------------ Success ------------------------------ */
   if (step === "success" && result && methodOption) {
+    const confirmed = result.status === "completed";
     const rows = [
       { label: "Amount", value: formatCurrency(amount), strong: true },
       { label: "Method", value: methodOption.label },
       { label: "Date", value: formatDateTime(result.date) },
-      prepaid
-        ? { label: "Water credit added", value: `${result.creditM3 ?? 0} m³` }
-        : { label: "Remaining balance", value: formatCurrency(outstanding) },
-      prepaid ? { label: "New credit balance", value: `${customer.waterCreditM3} m³` } : null,
+      confirmed ? null : { label: "Status", value: "Waiting for confirmation" },
+      confirmed && prepaid ? { label: "Water credit added", value: `${result.creditM3 ?? 0} m³` } : null,
+      confirmed && prepaid ? { label: "New credit balance", value: `${customer.waterCreditM3} m³` } : null,
+      confirmed && !prepaid ? { label: "Remaining balance", value: formatCurrency(outstanding) } : null,
     ].filter((r): r is { label: string; value: string; strong?: boolean } => r !== null);
 
     return (
       <ServiceScreenLayout title={screenTitle} subtitle="Payment complete" onBack={() => router.replace("/services")}>
         <SuccessView
-          title={prepaid ? "Credit purchase recorded" : "Payment recorded"}
+          title={
+            confirmed
+              ? prepaid
+                ? "Credit purchase complete"
+                : "Payment complete"
+              : "Payment started"
+          }
           message={
-            prepaid
-              ? "Your simulated water credit has been added to the demonstration account."
-              : "Your simulated payment has been applied to your demonstration account."
+            confirmed
+              ? prepaid
+                ? "Your water credit has been added to your account."
+                : "Your payment has been applied to your account."
+              : result.message ?? "We are waiting for your payment provider to confirm. Your balance will update once it is confirmed."
           }
           referenceLabel="TRANSACTION REFERENCE"
           reference={result.reference}
-          extra={result.token ? { label: "DEMONSTRATION CREDIT TOKEN", value: result.token } : undefined}
+          extra={result.token ? { label: "WATER CREDIT TOKEN", value: result.token } : undefined}
           rows={rows}
-          demoNote="Simulated transaction. No real money was moved and no real meter token was issued."
           primaryLabel="Back to Services"
           onPrimary={() => router.replace("/services")}
           secondaryLabel={prepaid ? "View purchases" : "View bills"}
@@ -162,7 +167,7 @@ export default function MakePaymentScreen() {
       <ServiceScreenLayout
         title="Payment summary"
         subtitle="Check the details before you confirm"
-        busyMessage={busy ? "Processing payment (simulated)…" : null}
+        busyMessage={busy ? "Processing your payment…" : null}
         onBack={() => setStep("form")}
       >
         {failure ? <Notice tone="danger">{`Payment failed. ${failure}`}</Notice> : null}
@@ -182,8 +187,6 @@ export default function MakePaymentScreen() {
           ]}
         />
 
-        <Notice tone="warning">This is a prototype. Confirming will simulate a payment only.</Notice>
-
         <View style={{ gap: 10 }}>
           <AppButton label={failure ? "Try again" : "Confirm payment"} onPress={confirm} loading={busy} />
           <AppButton label="Edit details" variant="outline" onPress={() => setStep("form")} disabled={busy} />
@@ -202,7 +205,7 @@ export default function MakePaymentScreen() {
           <Text style={styles.balanceLabel}>Current water credit</Text>
           <Text style={styles.balanceValue}>{customer.waterCreditM3} m³</Text>
           <Text style={styles.balanceNote}>
-            Credit purchases are separate from bill payments. Demonstration tariff: {formatCurrency(customer.tariffPerM3)} per m³.
+            Credit purchases are separate from bill payments. Tariff: {formatCurrency(customer.tariffPerM3)} per m³.
           </Text>
         </View>
       ) : (
@@ -289,12 +292,8 @@ export default function MakePaymentScreen() {
           placeholder="97 123 4567"
           maxLength={13}
           error={errors.payer}
-          hint="A mobile money prompt would be sent to this number. Demonstration: numbers ending in 00 are declined."
+          hint="Enter the number of your mobile money wallet."
         />
-      ) : null}
-
-      {method === "bank" ? (
-        <Notice tone="info">Demonstration option only. No bank account is contacted and no transfer is made.</Notice>
       ) : null}
 
       <AppButton label="Continue" onPress={goReview} />
@@ -353,3 +352,11 @@ const styles = StyleSheet.create({
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.primary },
   error: { color: COLORS.danger, fontSize: 12.5, fontWeight: "600" },
 });
+
+export default function MakePaymentScreen() {
+  return (
+    <OwnerOnly title="Make Payment" action="make payments">
+      <MakePaymentFlow />
+    </OwnerOnly>
+  );
+}
