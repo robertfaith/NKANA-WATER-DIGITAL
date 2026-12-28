@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   IoCalendarOutline,
   IoChevronDownOutline,
@@ -40,9 +40,27 @@ function Topbar({
 }: TopbarProps) {
   const unread = useUnreadCount();
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
+  const location = useLocation();
+  const [searchQuery, setSearchQuery] = useState(() =>
+    location.pathname === "/complaints"
+      ? new URLSearchParams(location.search).get("q") ?? ""
+      : ""
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    const target = query
+      ? `/complaints?q=${encodeURIComponent(query)}`
+      : location.pathname === "/complaints"
+        ? "/complaints"
+        : null;
+
+    if (target && `${location.pathname}${location.search}` !== target) {
+      navigate(target, { replace: true });
+    }
+  }, [searchQuery, location.pathname, location.search, navigate]);
 
   const today = new Date().toLocaleDateString("en-GB", {
     weekday: "long",
