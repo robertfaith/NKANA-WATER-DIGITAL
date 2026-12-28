@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   IoCalendarOutline,
   IoChevronDownOutline,
@@ -39,6 +39,8 @@ function Topbar({
   onLogout,
 }: TopbarProps) {
   const unread = useUnreadCount();
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -82,14 +84,26 @@ function Topbar({
       {/* Global search */}
       <form
         role="search"
-        onSubmit={(event) => event.preventDefault()}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const query = searchQuery.trim();
+          navigate(query ? `/complaints?q=${encodeURIComponent(query)}` : "/complaints");
+        }}
         className="flex h-10 min-w-0 max-w-md flex-1 items-center gap-2 rounded-lg border border-[#DCE5EB] bg-[#F7F9FB] px-3 transition focus-within:border-[#159BB4] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#159BB4]/15"
       >
-        <IoSearchOutline size={18} className="shrink-0 text-[#6F8190]" aria-hidden="true" />
+        <button
+          type="submit"
+          aria-label="Search"
+          className="shrink-0 text-[#6F8190]"
+        >
+          <IoSearchOutline size={18} aria-hidden="true" />
+        </button>
         <input
           type="search"
           aria-label="Search complaints, staff and departments"
           placeholder="Search complaints, staff, departments"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
           className="h-full w-full min-w-0 bg-transparent text-sm text-[#18384D] outline-none placeholder:text-[#7F8E99]"
         />
       </form>

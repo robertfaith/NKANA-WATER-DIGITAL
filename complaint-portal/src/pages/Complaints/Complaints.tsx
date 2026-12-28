@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import PageBanner from "../../components/layout/PageBanner";
 import ComplaintFilters from "../../components/complaints/ComplaintFilters";
@@ -21,6 +22,8 @@ const complaintsPageLoadedAt = Date.now();
 
 function Complaints() {
   const allComplaints = useComplaints();
+  const [searchParams] = useSearchParams();
+  const searchQuery = (searchParams.get("q") ?? "").trim().toLowerCase();
 
   const [status, setStatus] = useState<StatusFilter>("All");
   const [range, setRange] = useState<DateRange>("90d");
@@ -43,9 +46,21 @@ function Complaints() {
     (complaint) => complaint.assignedToId === null && complaint.status !== "Resolved"
   ).length;
 
-  const base = unassignedOnly
-    ? inRange.filter((complaint) => complaint.assignedToId === null)
+  const searched = searchQuery
+    ? inRange.filter((complaint) =>
+        [
+          complaint.reference,
+          complaint.description,
+          complaint.category,
+          complaint.status,
+          complaint.priority,
+        ].some((value) => value.toLowerCase().includes(searchQuery))
+      )
     : inRange;
+
+  const base = unassignedOnly
+    ? searched.filter((complaint) => complaint.assignedToId === null)
+    : searched;
 
   const counts = useMemo(
     () =>
@@ -89,7 +104,7 @@ function Complaints() {
 
         {/* key resets the table to page 1 whenever a filter changes */}
         <ComplaintsTable
-          key={`${status}-${range}-${unassignedOnly}`}
+          key={`${status}-${range}-${unassignedOnly}-${searchQuery}`}
           complaints={visible}
         />
       </div>
