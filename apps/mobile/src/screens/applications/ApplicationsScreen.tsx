@@ -7,7 +7,7 @@ import AppButton from "../../components/common/AppButton";
 import LoadingScreen from "../../components/common/LoadingScreen";
 import Notice from "../../components/services/Notice";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { ApiError } from "../../services/api";
 import { ApplicationsApi, MyApplication } from "../../services/applicationsApi";
 
@@ -21,6 +21,7 @@ interface Props {
 
 /** Someone's own applications, and the form for a new one. */
 export default function ApplicationsScreen({ api, known, onBack, guest }: Props) {
+  const styles = useStyles();
   const [list, setList] = useState<MyApplication[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
@@ -77,9 +78,9 @@ export default function ApplicationsScreen({ api, known, onBack, guest }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderRadius: 18, padding: 18, gap: 10 },
   heading: { color: COLORS.text, fontSize: 18, fontWeight: "800" },
   text: { color: COLORS.text, fontSize: 14.5, lineHeight: 22 },
   quiet: { borderWidth: 0 },
-});
+}));

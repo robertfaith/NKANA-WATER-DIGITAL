@@ -12,8 +12,9 @@ export function metresBetween(a: Point, b: Point): number {
   return Math.hypot(x, y) * 6_371_000;
 }
 
-export const directionsUrl = ({ latitude, longitude }: Point) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
+/** The way there, on our own map. */
+export const directionsPath = ({ latitude, longitude }: Point, name = "") =>
+  `/directions?${new URLSearchParams({ to: `${latitude.toFixed(6)},${longitude.toFixed(6)}`, name })}`;
 
 const NEAR_METRES = 75;
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import AppButton from "../common/AppButton";
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
 
 /** Simulated verification step shown before a phone number can be changed. */
 export default function OtpModal({ visible, phoneLabel, onVerify, onCancel }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export default function OtpModal({ visible, phoneLabel, onVerify, onCancel }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(10,30,60,0.5)", justifyContent: "center", padding: 24 },
   sheet: { backgroundColor: COLORS.card, borderRadius: 24, padding: 20, gap: 10 },
   title: { color: COLORS.text, fontSize: 18, fontWeight: "800" },
@@ -94,4 +96,4 @@ const styles = StyleSheet.create({
   inputError: { borderColor: COLORS.danger },
   error: { color: COLORS.danger, fontSize: 13, fontWeight: "600" },
   actions: { gap: 10, marginTop: 6 },
-});
+}));

@@ -12,14 +12,17 @@ import {
   View,
 } from "react-native";
 import AppHeader from "../components/common/AppHeader";
-import { COLORS } from "../constants/colors";
-import { CATEGORY_META, CATEGORY_ORDER, FILTERS } from "../services/notificationCategories";
+import { themed, useColors } from "../constants/theme";
+import { useCategoryMeta, CATEGORY_ORDER, FILTERS } from "../services/notificationCategories";
 import { groupNotifications } from "../services/notificationGroups";
 import { notificationStore, useNotifications } from "../services/notificationStore";
 import { formatRelativeTime } from "../services/formatRelativeTime";
 import { NotificationFilter } from "../services/notifications.types";
 
 export default function NotificationsScreen() {
+  const styles = useStyles();
+  const CATEGORY_META = useCategoryMeta();
+  const COLORS = useColors();
   const router = useRouter();
   const { items, prefs, status, error } = useNotifications();
   const [filter, setFilter] = useState<NotificationFilter>("all");
@@ -122,7 +125,7 @@ export default function NotificationsScreen() {
                         style={styles.action}
                       >
                         <Text style={styles.actionText}>{item.action.label}</Text>
-                        <Ionicons name="chevron-forward" size={16} color={COLORS.primary} />
+                        <Ionicons name="chevron-forward" size={16} color={COLORS.primaryInk} />
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -159,7 +162,7 @@ export default function NotificationsScreen() {
               <Switch
                 value={prefs[category]}
                 onValueChange={(enabled) => notificationStore.setPref(category, enabled)}
-                trackColor={{ false: "#C8D3DF", true: "#77A9F2" }}
+                trackColor={{ false: COLORS.border, true: "#77A9F2" }}
                 thumbColor={prefs[category] ? COLORS.primary : "#F4F4F4"}
               />
             </View>
@@ -170,22 +173,22 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: { paddingBottom: 36 },
   markAll: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 16, backgroundColor: "rgba(255,255,255,.16)" },
   markAllText: { color: COLORS.white, fontSize: 12, fontWeight: "700" },
   filters: { gap: 8, paddingHorizontal: 16, paddingVertical: 14 },
-  filter: { paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.white, justifyContent: "center" },
-  filterActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  filter: { paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, justifyContent: "center" },
+  filterActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primaryInk },
   filterText: { color: COLORS.textDim, fontSize: 13, fontWeight: "700" },
   filterTextActive: { color: COLORS.white },
   status: { textAlign: "center", color: COLORS.textDim, marginVertical: 12 },
   error: { marginHorizontal: 16, marginVertical: 8, color: COLORS.danger, textAlign: "center" },
   section: { paddingHorizontal: 16, marginBottom: 12 },
   groupLabel: { color: COLORS.textDim, fontSize: 13, fontWeight: "800", marginBottom: 8 },
-  notification: { flexDirection: "row", backgroundColor: COLORS.white, borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
-  notificationUnread: { borderColor: "#8DBCF7", backgroundColor: "#F8FBFF" },
+  notification: { flexDirection: "row", backgroundColor: COLORS.card, borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  notificationUnread: { borderColor: COLORS.primaryInk, backgroundColor: COLORS.softBg },
   iconWrap: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", marginRight: 12 },
   notificationBody: { flex: 1, paddingRight: 18 },
   titleRow: { flexDirection: "row", alignItems: "center" },
@@ -194,15 +197,15 @@ const styles = StyleSheet.create({
   notificationText: { color: COLORS.textDim, fontSize: 13, lineHeight: 19, marginTop: 4 },
   time: { color: COLORS.textFaint, fontSize: 11, marginTop: 7 },
   action: { flexDirection: "row", alignItems: "center", marginTop: 10 },
-  actionText: { color: COLORS.primary, fontSize: 13, fontWeight: "800", marginRight: 2 },
+  actionText: { color: COLORS.primaryInk, fontSize: 13, fontWeight: "800", marginRight: 2 },
   remove: { position: "absolute", top: 10, right: 10 },
   empty: { alignItems: "center", paddingVertical: 30, paddingHorizontal: 30 },
   emptyTitle: { color: COLORS.text, fontSize: 17, fontWeight: "800", marginTop: 8 },
   emptyText: { color: COLORS.textDim, textAlign: "center", marginTop: 4 },
-  preferences: { marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 18, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
+  preferences: { marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 18, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
   preferencesTitle: { color: COLORS.text, fontSize: 17, fontWeight: "800", marginBottom: 4 },
-  preferenceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderTopWidth: 1, borderTopColor: "#EDF2F7" },
+  preferenceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderTopWidth: 1, borderTopColor: COLORS.line },
   preferenceText: { flex: 1, paddingRight: 12 },
   preferenceLabel: { color: COLORS.text, fontSize: 14, fontWeight: "700" },
   preferenceDescription: { color: COLORS.textDim, fontSize: 12, marginTop: 2 },
-});
+}));

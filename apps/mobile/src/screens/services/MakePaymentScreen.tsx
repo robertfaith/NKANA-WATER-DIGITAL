@@ -9,7 +9,7 @@ import OwnerOnly from "../../components/services/OwnerOnly";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
 import SuccessView from "../../components/services/SuccessView";
 import SummaryRows from "../../components/services/SummaryRows";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import {
   MAX_CREDIT_PURCHASE,
   MIN_PAYMENT,
@@ -28,6 +28,8 @@ type Step = "form" | "review" | "success";
 type Errors = { amount?: string; method?: string; payer?: string };
 
 function MakePaymentFlow() {
+  const styles = useStyles();
+  const COLORS = useColors();
   const router = useRouter();
   const params = useLocalSearchParams<{ amount?: string }>();
   const { customer, bills } = useCustomerStore();
@@ -299,6 +301,7 @@ function MakePaymentFlow() {
 }
 
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, pressed && { opacity: 0.7 }]}>
       <Text style={styles.chipText}>{label}</Text>
@@ -306,7 +309,7 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   balanceCard: { backgroundColor: COLORS.infoBg, borderRadius: 18, padding: 16, gap: 2 },
   balanceLabel: { color: COLORS.textDim, fontSize: 13, fontWeight: "700" },
   balanceValue: { color: COLORS.primaryDark, fontSize: 28, fontWeight: "800" },
@@ -315,12 +318,12 @@ const styles = StyleSheet.create({
   chip: {
     backgroundColor: COLORS.card,
     borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryInk,
     borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  chipText: { color: COLORS.primary, fontSize: 13.5, fontWeight: "800" },
+  chipText: { color: COLORS.primaryInk, fontSize: 13.5, fontWeight: "800" },
   sectionTitle: { color: COLORS.text, fontSize: 15.5, fontWeight: "800" },
   method: {
     flexDirection: "row",
@@ -332,7 +335,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 12,
   },
-  methodSelected: { borderColor: COLORS.primary, backgroundColor: "#F2F8FF" },
+  methodSelected: { borderColor: COLORS.primaryInk, backgroundColor: COLORS.softBg },
   methodLogo: { width: 48, height: 48, borderRadius: 12 },
   methodLabel: { color: COLORS.text, fontSize: 14.5, fontWeight: "800" },
   methodDesc: { color: COLORS.textDim, fontSize: 12.5, marginTop: 1 },
@@ -345,10 +348,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  radioOn: { borderColor: COLORS.primary },
+  radioOn: { borderColor: COLORS.primaryInk },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.primary },
   error: { color: COLORS.danger, fontSize: 12.5, fontWeight: "600" },
-});
+}));
 
 export default function MakePaymentScreen() {
   return (

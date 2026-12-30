@@ -32,9 +32,19 @@ const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10])
 
 export const asked: string[] = [];
 export const pretendGis = createServer((req, res) => {
+  asked.push(decodeURIComponent(req.url!));
+  if (req.url!.startsWith('/route/')) {
+    const [from, to] = /driving\/([^?]+)/.exec(req.url!)![1].split(';').map((p) => p.split(',').map(Number));
+    const corner = [to[0], from[1]];
+    if (to[1] > -9) return res.setHeader('Content-Type', 'application/json').end(JSON.stringify({ code: 'NoRoute' }));
+    const metres = (a: number[], b: number[]) => Math.hypot((b[0] - a[0]) * 108_600, (b[1] - a[1]) * 111_200);
+    const [one, two] = [metres(from, corner), metres(corner, to)];
+    const step = (type: string, location: number[], name: string, distance: number, modifier?: string) => ({ distance, name, maneuver: { type, modifier, location } });
+    return res.setHeader('Content-Type', 'application/json').end(JSON.stringify({ code: 'Ok', routes: [{ distance: one + two, duration: (one + two) / 8, geometry: { coordinates: [from, corner, to] }, legs: [{ steps: [step('depart', from, 'Test Road', one, 'right'), step('turn', corner, 'School Street', two, 'left'), step('arrive', to, '', 0)] }] }] }));
+  }
   const q = new URL(req.url!, 'http://gis').searchParams;
   const get = (name: string) => q.get(name) ?? q.get(name.toUpperCase()) ?? '';
-  asked.push(decodeURIComponent(req.url!));
+
   const json = (features: unknown[]) => res.setHeader('Content-Type', 'application/json').end(JSON.stringify({ type: 'FeatureCollection', features }));
   if (get('request') === 'GetMap') return res.setHeader('Content-Type', 'image/png').end(png);
   if (get('request') === 'GetFeatureInfo') {

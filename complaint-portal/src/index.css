@@ -177,3 +177,61 @@ main select {
   main thead { display: table-header-group; }
   .overflow-x-auto { overflow: visible; }
 }
+
+/* ---------- Dark look (Settings, Appearance). The colours of each class are in dark.css ---------- */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --foam: #0b1729;
+    --ink: #e8f0f7;
+    background: var(--foam);
+  }
+  html.dark body { color: var(--ink); }
+  html.dark main .rounded-2xl.bg-white {
+    border-color: #1f3650;
+    box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.6);
+  }
+  html.dark main thead tr { background: #182b45; }
+  html.dark main tbody tr:hover { background-color: #182c47; }
+  html.dark .nav-active { color: #9cc2ff; }
+
+  /* Charts: lines, words and the box that follows the mouse */
+  html.dark .recharts-cartesian-grid line { stroke: #26405c; }
+  html.dark .recharts-text { fill: #a3b6c6; }
+  html.dark .recharts-default-tooltip { background: #182b45 !important; border-color: #38556f !important; color: #e8f0f7; }
+  html.dark .recharts-tooltip-cursor { fill: #1d3350; stroke: #38556f; }
+  /* Two blues that are too dark to see on a dark card, in the chart and in its list of names */
+  html.dark main svg [fill="#082B46"] { fill: #6fa3d1; }
+  html.dark main svg [stroke="#082B46"] { stroke: #6fa3d1; }
+  html.dark main svg [fill="#0B3B9C"] { fill: #6d9bf5; }
+  html.dark main svg [stroke="#0B3B9C"] { stroke: #6d9bf5; }
+  html.dark main [style^="background-color: rgb(8, 43, 70)"] { background-color: #6fa3d1 !important; }
+  html.dark main [style^="background-color: rgb(11, 59, 156)"] { background-color: #6d9bf5 !important; }
+
+  html.dark .recharts-tooltip-item { color: #e8f0f7 !important; }
+  /* The thin lines between the numbers at the top of a page */
+  html.dark main section > [class*="shadow-[0_0_0_0.5px"] { box-shadow: 0 0 0 0.5px #2b4663; }
+  html.dark .recharts-legend-item-text { color: #b7c8d6 !important; }
+
+  /* On the blue water, white stays white: the first button of the welcome banner, the logos */
+  html.dark .water .bg-white, html.dark img.bg-white { background-color: #fff; }
+  html.dark .water .bg-white { color: #0b3b9c; }
+
+  /* The login page (the last wave is the colour of the form), and the loading screen */
+  html.dark .wave-edge [fill="#fff"] { fill: #122238; }
+  html.dark .loading-veil { background: radial-gradient(circle at 50% 42%, rgb(11 23 41 / 0.72), rgb(11 23 41 / 0.86)); }
+  html.dark .loading-overlay .loading-veil { background: radial-gradient(circle at 50% 42%, rgb(11 23 41 / 0.6), rgb(11 23 41 / 0.8)); }
+  html.dark .bg-red-50 { background-color: #3a2430; }
+  html.dark .border-red-200 { border-color: #7a3a40; }
+  html.dark .ring-red-100 { --tw-ring-color: rgb(248 113 113 / 0.25); }
+  html.dark .text-red-600, html.dark .text-red-700 { color: #f3a29a; }
+
+  /* Maps keep their own colours, only the boxes on them turn dark */
+  html.dark .leaflet-container { background: #182b45; }
+  html.dark .leaflet-popup-content-wrapper, html.dark .leaflet-popup-tip,
+  html.dark .maplibregl-popup-content { background: #182b45; color: #e8f0f7; }
+  html.dark .leaflet-popup-content button, html.dark .maplibregl-popup-content button { color: #75d8f0 !important; }
+  html.dark main i.border-dashed { border-color: #6d9bf5; }
+  html.dark .leaflet-overlay-pane path[stroke="#0B3B9C"] { stroke: #0B3B9C; }
+  html.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #182b45; }
+}

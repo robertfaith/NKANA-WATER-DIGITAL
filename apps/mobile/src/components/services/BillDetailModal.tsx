@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { Bill } from "../../types/services.types";
 import { billBalance, effectiveStatus } from "../../utils/billing";
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -15,6 +15,8 @@ interface Props {
 }
 
 export default function BillDetailModal({ bill, onClose, onPay }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const balance = bill ? billBalance(bill) : 0;
 
   return (
@@ -79,6 +81,7 @@ export default function BillDetailModal({ bill, onClose, onPay }: Props) {
 }
 
 function Reading({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.reading}>
       <Text style={styles.readingLabel}>{label}</Text>
@@ -87,7 +90,7 @@ function Reading({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(10,30,60,0.45)", justifyContent: "flex-end" },
   sheet: {
     backgroundColor: COLORS.bg,
@@ -110,5 +113,5 @@ const styles = StyleSheet.create({
   lineValue: { color: COLORS.text, fontSize: 14, fontWeight: "700" },
   total: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.border, marginTop: 4 },
   totalLabel: { color: COLORS.text, fontSize: 15, fontWeight: "800" },
-  totalValue: { color: COLORS.primary, fontSize: 16, fontWeight: "800" },
-});
+  totalValue: { color: COLORS.primaryInk, fontSize: 16, fontWeight: "800" },
+}));

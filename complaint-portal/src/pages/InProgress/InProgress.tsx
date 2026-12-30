@@ -95,7 +95,7 @@ function InProgress() {
       : formatElapsed(elapsedList.reduce((sum, value) => sum + value, 0) / elapsedList.length);
 
   return (
-    <>
+    <div className="space-y-6 p-4 sm:p-6">
       <PageBanner
         title="In Progress"
         subtitle="Complaints that are being worked on right now"
@@ -125,7 +125,7 @@ function InProgress() {
 
         <InProgressTable complaints={visible} now={now} />
       </div>
-    </>
+    </div>
   );
 }
 

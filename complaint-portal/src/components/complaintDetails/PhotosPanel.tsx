@@ -1,6 +1,8 @@
+import { Link } from "react-router-dom";
+
 import { photoUrl } from "../../services/api";
 import type { Complaint, ComplaintPhoto } from "../../types/complaints";
-import { directionsUrl } from "../../utils/geo";
+import { directionsPath } from "../../utils/geo";
 import { card, secondaryButton } from "../common/styles";
 
 const names: Record<ComplaintPhoto["stage"], string> = {
@@ -30,9 +32,9 @@ function PhotosPanel({ complaint }: { complaint: Complaint }) {
             <br />
             {gps.latitude.toFixed(6)}, {gps.longitude.toFixed(6)}, accurate to {Math.round(gps.accuracyMetres)} m
           </p>
-          <a href={directionsUrl(gps)} target="_blank" rel="noreferrer" className={secondaryButton}>
+          <Link to={directionsPath(gps, landmark ?? complaint.reference)} className={secondaryButton}>
             Get directions
-          </a>
+          </Link>
         </div>
       )}
       {pictures.length > 0 && (

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 interface Props {
   label: string;
@@ -13,6 +13,8 @@ interface Props {
 }
 
 export default function SelectField({ label, value, options, placeholder = "Select…", error, onChange }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const [open, setOpen] = useState(false);
 
   return (
@@ -28,7 +30,7 @@ export default function SelectField({ label, value, options, placeholder = "Sele
         <Text style={[styles.value, !value && styles.placeholder]} numberOfLines={1}>
           {value || placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={COLORS.primary} />
+        <Ionicons name="chevron-down" size={18} color={COLORS.primaryInk} />
       </Pressable>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -51,7 +53,7 @@ export default function SelectField({ label, value, options, placeholder = "Sele
                     }}
                   >
                     <Text style={[styles.optionText, selected && styles.optionSelected]}>{item}</Text>
-                    {selected ? <Ionicons name="checkmark" size={20} color={COLORS.primary} /> : null}
+                    {selected ? <Ionicons name="checkmark" size={20} color={COLORS.primaryInk} /> : null}
                   </Pressable>
                 );
               }}
@@ -63,7 +65,7 @@ export default function SelectField({ label, value, options, placeholder = "Sele
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: { gap: 6 },
   label: { color: COLORS.text, fontSize: 13.5, fontWeight: "700" },
   box: {
@@ -93,5 +95,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   optionText: { color: COLORS.text, fontSize: 15, fontWeight: "600", flex: 1, paddingRight: 8 },
-  optionSelected: { color: COLORS.primary, fontWeight: "800" },
-});
+  optionSelected: { color: COLORS.primaryInk, fontWeight: "800" },
+}));

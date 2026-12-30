@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 interface Props {
   label: string;
@@ -12,6 +12,7 @@ interface Props {
 }
 
 export default function PeriodNavigator({ label, subLabel, canPrev, canNext, onPrev, onNext }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Arrow icon="chevron-back" disabled={!canPrev} onPress={onPrev} label="Previous period" />
@@ -39,6 +40,8 @@ function Arrow({
   onPress: () => void;
   label: string;
 }) {
+  const styles = useStyles();
+  const COLORS = useColors();
   return (
     <Pressable
       onPress={onPress}
@@ -48,12 +51,12 @@ function Arrow({
       accessibilityState={{ disabled }}
       style={({ pressed }) => [styles.arrow, disabled && styles.arrowDisabled, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name={icon} size={20} color={disabled ? COLORS.textFaint : COLORS.primary} />
+      <Ionicons name={icon} size={20} color={disabled ? COLORS.textFaint : COLORS.primaryInk} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   center: { flex: 1, alignItems: "center" },
   label: { color: COLORS.text, fontSize: 17, fontWeight: "800" },
@@ -65,11 +68,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  arrowDisabled: { backgroundColor: "#E4EDF8", shadowOpacity: 0, elevation: 0 },
-});
+  arrowDisabled: { backgroundColor: COLORS.track, shadowOpacity: 0, elevation: 0 },
+}));

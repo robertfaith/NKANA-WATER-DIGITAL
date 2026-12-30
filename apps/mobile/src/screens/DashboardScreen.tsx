@@ -10,12 +10,13 @@ import DashboardHeader from "../components/dashboard/DashboardHeader";
 import QuickActions from "../components/dashboard/QuickActions";
 import RecentTransactions from "../components/dashboard/RecentTransactions";
 import UsageCard from "../components/dashboard/UsageCard";
-import { COLORS } from "../constants/colors";
+import { themed } from "../constants/theme";
 import { getDashboard } from "../services/accountService";
 import { notificationStore, useUnreadCount } from "../services/notificationStore";
 import { DashboardData, QuickActionKey } from "../types/dashboard.types";
 
 export default function DashboardScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const unreadCount = useUnreadCount();
   const [data, setData] = useState<DashboardData | null>(null);
@@ -100,7 +101,7 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: { paddingBottom: 28 },
   body: { marginTop: -48, paddingHorizontal: 16, gap: 16 },
@@ -113,4 +114,4 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   errorText: { color: COLORS.danger, fontSize: 15, textAlign: "center", fontWeight: "600" },
-});
+}));

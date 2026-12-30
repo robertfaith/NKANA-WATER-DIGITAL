@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap;
@@ -12,6 +12,7 @@ interface Props {
 }
 
 export default function StatCard({ icon, color, bg, value, label, sub }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={[styles.icon, { backgroundColor: bg }]}>
@@ -32,14 +33,14 @@ export default function StatCard({ icon, color, bg, value, label, sub }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 12,
     gap: 3,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -49,4 +50,4 @@ const styles = StyleSheet.create({
   value: { color: COLORS.text, fontSize: 18, fontWeight: "800" },
   label: { color: COLORS.textDim, fontSize: 12, fontWeight: "600" },
   sub: { color: COLORS.textFaint, fontSize: 11 },
-});
+}));

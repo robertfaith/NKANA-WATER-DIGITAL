@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppHeader from "../components/common/AppHeader";
 import ServiceCard from "../components/services/ServiceCard";
-import { COLORS } from "../constants/colors";
+import { themed } from "../constants/theme";
 
 const SERVICES = [
   { label: "Make Payment", icon: "card-outline", route: "/service/make-payment" },
@@ -17,6 +17,7 @@ const SERVICES = [
 ] as const;
 
 export default function ServicesScreen() {
+  const styles = useStyles();
   const router = useRouter();
 
   return (
@@ -34,8 +35,8 @@ export default function ServicesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: { padding: 16, paddingTop: 22, paddingBottom: 130 }, // space for the floating tab bar
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 },
-});
+}));

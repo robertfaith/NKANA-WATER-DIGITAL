@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import ThemePicker from "../../components/common/ThemePicker";
 import PageBanner from "../../components/layout/PageBanner";
 import { sidebarConfig, type SidebarItem } from "../../config/sidebarConfig";
 import { useAuth } from "../../context/AuthContext";
@@ -34,6 +35,7 @@ export default function Settings() {
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <PageBanner title="Settings" subtitle="Your account and portal configuration" image={bannerImage} />
+      <ThemePicker />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {items.map(({ path, label, icon: Icon }) => (
           <Link

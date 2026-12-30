@@ -1,15 +1,16 @@
 import { StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { BillStatus } from "../../types/services.types";
 
-const MAP: Record<BillStatus, { label: string; bg: string; fg: string }> = {
-  paid: { label: "Paid", bg: COLORS.successBg, fg: "#14753A" },
+const useMap = themed((COLORS): Record<BillStatus, { label: string; bg: string; fg: string }> => ({
+  paid: { label: "Paid", bg: COLORS.successBg, fg: COLORS.greenText },
   unpaid: { label: "Unpaid", bg: COLORS.warningBg, fg: COLORS.warning },
   partial: { label: "Part paid", bg: COLORS.warningBg, fg: COLORS.warning },
-  overdue: { label: "Overdue", bg: "#FDECEC", fg: COLORS.danger },
-};
+  overdue: { label: "Overdue", bg: COLORS.dangerBg, fg: COLORS.danger },
+}));
 
 export default function StatusBadge({ status }: { status: BillStatus }) {
+  const MAP = useMap();
   const s = MAP[status];
   return (
     <View style={[styles.badge, { backgroundColor: s.bg }]}>

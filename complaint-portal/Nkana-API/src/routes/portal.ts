@@ -14,6 +14,7 @@ import { queueSms } from '../lib/sms';
 import { authenticate, requireRole } from '../middleware/auth';
 import { applications } from './applications';
 import { complaints } from './complaints';
+import { directions } from './directions';
 import { gis } from './gis';
 
 /** Everything the staff portal uses. Customers have their own sign-in and can reach none of it. */
@@ -22,6 +23,7 @@ portal.use(authenticate);
 portal.use('/complaints', complaints);
 portal.use('/applications', applications);
 portal.use('/gis', gis);
+portal.use('/directions', directions);
 
 const YEAR = 366 * 86_400_000;
 const staffRow = (e: Employee) => ({

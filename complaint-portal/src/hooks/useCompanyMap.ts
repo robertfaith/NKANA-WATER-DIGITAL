@@ -3,11 +3,10 @@ import L from "leaflet";
 
 import { API_URL, apiRequest } from "../services/api";
 
-export type CompanyLayer = "properties" | "branches" | "roads";
+export type CompanyLayer = "properties" | "branches";
 export const companyLayers: { id: CompanyLayer; label: string }[] = [
   { id: "branches", label: "Branches" },
   { id: "properties", label: "Properties" },
-  { id: "roads", label: "Roads" },
 ];
 /** Properties are too small to see, and heavy to draw, from further away. */
 export const PROPERTY_ZOOM = 15;
@@ -30,6 +29,7 @@ export function useCompanyMap(map: L.Map | null) {
   const [shown, setShown] = useState<CompanyLayer[]>(["branches", "properties"]);
   const [property, setProperty] = useState<Property | null>(null);
   const [message, setMessage] = useState("");
+  const [mapProblem, setMapProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const outline = useRef<L.GeoJSON | null>(null);
   const run = useRef(0);
@@ -59,13 +59,21 @@ export function useCompanyMap(map: L.Map | null) {
   }, []);
   const findAccount = async (account: string) => find({ account: account.trim() });
 
+  const findAt = (longitude: number, latitude: number) => find({ longitude: longitude.toFixed(6), latitude: latitude.toFixed(6) });
+
   const key = shown.join();
   useEffect(() => {
     if (!map) return;
+    // One late picture is not a problem. Only say so when nothing of a layer arrives.
+    const arrived = new Set<string>();
     const layers = key.split(",").filter(Boolean).map((id) =>
       L.tileLayer
         .wms(`${API_URL}/gis/map`, { layers: id, format: "image/png", transparent: true, maxZoom: 21, minZoom: id === "properties" ? PROPERTY_ZOOM : 0, zIndex: id === "branches" ? 10 : 11 })
-        .on("tileerror", () => setMessage("The company's map could not be loaded. It only works inside the office network."))
+        .on("tileload", () => {
+          arrived.add(id);
+          setMapProblem("");
+        })
+        .on("tileerror", () => arrived.size === 0 && setMapProblem("The company's map could not be loaded. It only works inside the office network."))
         .addTo(map)
     );
     return () => layers.forEach((layer) => layer.remove());
@@ -98,5 +106,5 @@ export function useCompanyMap(map: L.Map | null) {
     };
   }, [map, property]);
 
-  return { shown, toggle, property, message, busy, findAccount, close };
+  return { shown, toggle, property, message: message || mapProblem, busy, findAccount, findAt, close };
 }

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 
 export interface SummaryRow {
   label: string;
@@ -8,6 +8,7 @@ export interface SummaryRow {
 }
 
 export default function SummaryRows({ title, rows }: { title?: string; rows: SummaryRow[] }) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       {title ? <Text style={styles.title}>{title}</Text> : null}
@@ -21,7 +22,7 @@ export default function SummaryRows({ title, rows }: { title?: string; rows: Sum
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 6 },
   title: { color: COLORS.text, fontSize: 15.5, fontWeight: "800", paddingTop: 10, paddingBottom: 4 },
   row: {
@@ -35,5 +36,5 @@ const styles = StyleSheet.create({
   last: { borderBottomWidth: 0 },
   label: { color: COLORS.textDim, fontSize: 14 },
   value: { color: COLORS.text, fontSize: 14, fontWeight: "700", flexShrink: 1, textAlign: "right" },
-  strong: { color: COLORS.primary, fontSize: 16, fontWeight: "800" },
-});
+  strong: { color: COLORS.primaryInk, fontSize: 16, fontWeight: "800" },
+}));

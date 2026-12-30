@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { Transaction } from "../../types/dashboard.types";
 import TransactionItem from "./TransactionItem";
 
@@ -10,6 +10,7 @@ interface Props {
 }
 
 export default function RecentTransactions({ transactions, onViewAll, limit = 3 }: Props) {
+  const styles = useStyles();
   const items = transactions.slice(0, limit);
   return (
     <View style={styles.card}>
@@ -29,10 +30,10 @@ export default function RecentTransactions({ transactions, onViewAll, limit = 3 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderRadius: 16, padding: 16 },
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { color: COLORS.text, fontSize: 16, fontWeight: "800" },
-  link: { color: COLORS.primary, fontSize: 13.5, fontWeight: "700" },
+  link: { color: COLORS.primaryInk, fontSize: 13.5, fontWeight: "700" },
   empty: { color: COLORS.textDim, marginTop: 12 },
-});
+}));

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { TARGET_ACCURACY_METRES } from "../../constants/reporting";
 import { findLocation } from "../../services/location";
 import { GpsFix } from "../../types/services.types";
@@ -15,6 +15,8 @@ interface Props {
 
 /** Finds the exact GPS position by itself when the screen opens. The customer cannot type or change it. */
 export default function LocationField({ value, onChange, error }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const [finding, setFinding] = useState(true);
   const [progress, setProgress] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -62,12 +64,12 @@ export default function LocationField({ value, onChange, error }: Props) {
 
       <View style={[styles.box, !!message && !value && styles.boxError]}>
         {finding ? (
-          <ActivityIndicator color={COLORS.primary} />
+          <ActivityIndicator color={COLORS.primaryInk} />
         ) : (
           <Ionicons
             name={value ? "location" : "location-outline"}
             size={24}
-            color={value ? COLORS.green : COLORS.danger}
+            color={value ? COLORS.greenInk : COLORS.danger}
           />
         )}
 
@@ -109,7 +111,7 @@ export default function LocationField({ value, onChange, error }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: { gap: 8 },
   label: { color: COLORS.text, fontSize: 13.5, fontWeight: "700" },
   box: {
@@ -126,7 +128,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   title: { color: COLORS.text, fontSize: 14.5, fontWeight: "700" },
   detail: { color: COLORS.textDim, fontSize: 12.5 },
-  retry: { color: COLORS.primary, fontSize: 14, fontWeight: "800" },
+  retry: { color: COLORS.primaryInk, fontSize: 14, fontWeight: "800" },
   hint: { color: COLORS.textDim, fontSize: 12.5 },
   error: { color: COLORS.danger, fontSize: 12.5, fontWeight: "600" },
-});
+}));

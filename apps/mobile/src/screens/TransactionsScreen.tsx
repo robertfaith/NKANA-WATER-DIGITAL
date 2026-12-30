@@ -3,11 +3,12 @@ import { FlatList, StyleSheet, Text, View } from "react-native";
 import AppHeader from "../components/common/AppHeader";
 import LoadingScreen from "../components/common/LoadingScreen";
 import TransactionItem from "../components/dashboard/TransactionItem";
-import { COLORS } from "../constants/colors";
+import { themed } from "../constants/theme";
 import { getTransactions } from "../services/accountService";
 import { Transaction } from "../types/dashboard.types";
 
 export default function TransactionsScreen() {
+  const styles = useStyles();
   const [items, setItems] = useState<Transaction[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -55,10 +56,10 @@ export default function TransactionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   list: { padding: 16, paddingBottom: 28 },
   sep: { height: 10 },
   card: { backgroundColor: COLORS.card, borderRadius: 14, paddingHorizontal: 14 },
   empty: { textAlign: "center", color: COLORS.textDim, marginTop: 40, fontSize: 15 },
-});
+}));

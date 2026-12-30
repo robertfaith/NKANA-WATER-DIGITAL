@@ -31,6 +31,7 @@ import Outages from "../pages/Outages/Outages";
 import AccessRequests from "../pages/AccessRequests/AccessRequests";
 import FieldJobs from "../pages/FieldJobs/FieldJobs";
 import WaterApplications from "../pages/WaterApplications/WaterApplications";
+import Directions from "../pages/Directions/Directions";
 import ChangePassword from "../pages/Profile/ChangePassword";
 import ForgotPassword from "../pages/Auth/ForgotPassword";
 import NotFound from "../pages/NotFound";
@@ -64,6 +65,7 @@ function AppRoutes() {
 
           <Route path="change-password" element={<ChangePassword />} />
           <Route path="my-jobs" element={<FieldJobs />} />
+          <Route path="directions" element={<Directions />} />
           <Route path="leak-map" element={<LeakMap />} />
           <Route path="regulator-report" element={<RegulatorReport />} />
 

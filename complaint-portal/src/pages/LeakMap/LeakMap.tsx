@@ -1,30 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 import SelectFilter from "../../components/common/SelectFilter";
-import { card, inputClass, secondaryButton, textLink } from "../../components/common/styles";
+import { card, inputClass, textLink } from "../../components/common/styles";
 import PropertyDetails from "../../components/map/PropertyDetails";
 import PageBanner from "../../components/layout/PageBanner";
 import { settingsStore } from "../../data/settingsStore";
-import { mapViews, useBaseMap } from "../../hooks/useBaseMap";
+import { hasSatellite, mapViews, useBaseMap } from "../../hooks/useBaseMap";
 import { companyLayers, useCompanyMap } from "../../hooks/useCompanyMap";
 import { useVisibleComplaints } from "../../hooks/useVisibleComplaints";
 import type { Complaint } from "../../types/complaints";
-import { directionsUrl, findHotSpots } from "../../utils/geo";
-import { hasGoogleKey, satelliteUrl } from "../../utils/googleTiles";
+import { directionsPath, findHotSpots } from "../../utils/geo";
+import { colourOf, leakColours, leakPopup, RESOLVED } from "../../utils/leakPopup";
 import { formatKwacha, formatM3, waterFigures } from "../../utils/waterLoss";
 
+import type { Place } from "../../components/map/ThreeDMap";
 import bannerImage from "../../assets/slide45.jfif";
+
+// Only downloaded when someone opens it, because 3D is heavy
+const ThreeDMap = lazy(() => import("../../components/map/ThreeDMap"));
 
 const KITWE: L.LatLngTuple = [-12.8167, 28.2];
 const periods: Record<string, number> = { "Last 30 days": 30, "Last 90 days": 90, "Last 12 months": 366 };
 const shows = ["Not resolved", "Resolved", "All"];
-const colours: Record<string, string> = { Critical: "#C0392B", High: "#E07B24", Medium: "#6B4BC2", Low: "#5F7482" };
-const DONE = "#1E8E5A";
 
-const legend = [...Object.entries(colours).map(([name, colour]) => ({ name, colour })), { name: "Resolved", colour: DONE }];
+const legend = [...Object.entries(leakColours).map(([name, colour]) => ({ name, colour })), { name: "Resolved", colour: RESOLVED }];
 
 export default function LeakMap() {
   const complaints = useVisibleComplaints();
@@ -55,6 +57,10 @@ export default function LeakMap() {
   const { view, chooseView, problem } = useBaseMap(readyMap);
   const company = useCompanyMap(readyMap);
   const [account, setAccount] = useState("");
+  /** Where the 3D map looks. Null while the flat map is shown. */
+  const [three, setThree] = useState<Place | null>(null);
+
+  const openComplaint = useCallback((complaint: Complaint) => navigate(`/complaints/${complaint.id}`, { state: { from: "/leak-map", label: "Leak Map" } }), [navigate]);
 
   useEffect(() => {
     if (!box.current) return;
@@ -83,15 +89,18 @@ export default function LeakMap() {
         radius: complaint.priority === "Critical" ? 11 : 8,
         color: "#fff",
         weight: 2,
-        fillColor: complaint.status === "Resolved" ? DONE : colours[complaint.priority],
+        fillColor: colourOf(complaint),
         fillOpacity: 0.95,
         // So a click on a leak does not also open the property under it
         bubblingMouseEvents: false,
       });
-      marker.bindPopup(popup(complaint, () => navigate(`/complaints/${complaint.id}`, { state: { from: "/leak-map", label: "Leak Map" } })));
+      marker.bindPopup(leakPopup(complaint, {
+        open: () => openComplaint(complaint),
+        look: () => setThree({ longitude, latitude, zoom: 19 }),
+      }));
       marker.addTo(layer);
     }
-  }, [shown, spots, kind, navigate]);
+  }, [shown, spots, kind, openComplaint]);
 
   // The map gets narrower when the details open beside it
   const beside = company.property !== null;
@@ -99,12 +108,20 @@ export default function LeakMap() {
     readyMap?.invalidateSize();
   }, [readyMap, beside]);
 
-  const openInGoogle = () => {
-    if (!readyMap) return;
-    const { lat, lng } = readyMap.getCenter();
-    window.open(satelliteUrl(lat, lng, readyMap.getZoom()), "_blank", "noopener,noreferrer");
+  const here = (): Place => {
+    if (three) return three;
+    const { lat, lng } = readyMap?.getCenter() ?? L.latLng(KITWE);
+    return { longitude: lng, latitude: lat, zoom: readyMap?.getZoom() ?? 12 };
   };
-
+  const toFlat = (next: typeof view) => {
+    if (three && readyMap) {
+      readyMap.setView([three.latitude, three.longitude], Math.round(three.zoom), { animate: false });
+      // It was hidden, so it has to measure itself again
+      window.setTimeout(() => readyMap.invalidateSize());
+    }
+    setThree(null);
+    chooseView(next);
+  };
   // Move the map only when the filters change, not on every refresh
   const filterKey = `${period}-${show}-${kind}`;
   const fitted = useRef("");
@@ -132,31 +149,33 @@ export default function LeakMap() {
               <button
                 key={id}
                 type="button"
-                aria-pressed={view === id}
-                disabled={id !== "street" && !hasGoogleKey}
-                onClick={() => chooseView(id)}
+                aria-pressed={!three && view === id}
+                disabled={id !== "street" && !hasSatellite}
+                onClick={() => toFlat(id)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4] disabled:cursor-not-allowed disabled:text-[#8A98A3] ${
-                  view === id ? "bg-[#0B3B9C] text-white" : "text-[#4F6270] enabled:hover:text-[#102F46]"
+                  !three && view === id ? "bg-[#0B3B9C] text-white" : "text-[#4F6270] enabled:hover:text-[#102F46]"
                 }`}
               >
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              aria-pressed={three !== null}
+              onClick={() => setThree(here())}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4] ${three ? "bg-[#0B3B9C] text-white" : "text-[#4F6270] hover:text-[#102F46]"}`}
+            >
+              3D
+            </button>
           </div>
-          <button type="button" className={secondaryButton} onClick={openInGoogle}>
-            Open this area in Google satellite
-          </button>
-          {!hasGoogleKey && (
-            <p className="w-full text-sm text-[#5F6F7B]">
-              The Google views switch on when the company's Google Maps key is added. Until then, the button opens the same
-              place in Google Maps.
-            </p>
+          {!hasSatellite && (
+            <p className="w-full text-sm text-[#5F6F7B]">Satellite pictures show here, and in 3D, as soon as the company's map key is added.</p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#E4EBF0] px-5 py-3 text-sm">
           <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <legend className="sr-only">Company map layers</legend>
-            {companyLayers.map(({ id, label }) => (
+            {companyLayers.filter(({ id }) => !three || id === "properties").map(({ id, label }) => (
               <label key={id} className="flex items-center gap-2 font-medium text-[#263F51]">
                 <input type="checkbox" checked={company.shown.includes(id)} onChange={() => company.toggle(id)} className="h-4 w-4 accent-[#087E9A]" />
                 {label}
@@ -174,11 +193,18 @@ export default function LeakMap() {
             <button type="submit" disabled={company.busy} className="rounded-lg bg-[#087E9A] px-4 font-bold text-white hover:bg-[#066780] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159BB4]/30 disabled:opacity-50">Find</button>
           </form>
           <p className="w-full text-[#5F6F7B]" role="status">
-            {company.busy ? "Looking…" : company.message || (company.shown.includes("properties") ? "Zoom in to see the properties, then click one to see its account." : "")}
+            {company.busy ? "Looking…" : company.message || (company.shown.includes("properties") ? three ? "Hold the right mouse button (or two fingers) to turn and tilt. Click a property to see its account." : "Zoom in to see the properties, then click one to see its account." : "")}
           </p>
         </div>
         <div className="flex flex-col lg:flex-row">
-          <div ref={box} className="z-0 h-[480px] w-full min-w-0 bg-[#E6EEF4] lg:flex-1" aria-label="Map of reported problems" />
+          <div ref={box} hidden={three !== null} className="z-0 h-[480px] w-full min-w-0 bg-[#E6EEF4] lg:flex-1" aria-label="Map of reported problems" />
+          {three && (
+            <div className="h-[560px] w-full min-w-0 lg:flex-1">
+              <Suspense fallback={<p className="p-10 text-center text-sm text-[#5F6F7B]">Opening the 3D map…</p>}>
+                <ThreeDMap start={three} complaints={shown} showProperties={company.shown.includes("properties")} property={company.property} onMove={setThree} onProperty={company.findAt} onOpen={openComplaint} />
+              </Suspense>
+            </div>
+          )}
           {company.property && <PropertyDetails property={company.property} onClose={company.close} />}
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-sm text-[#4F6270]">
@@ -211,7 +237,7 @@ export default function LeakMap() {
                     <br />
                     {spot.complaints.map((c) => c.reference).join(", ")}
                   </span>
-                  <a href={directionsUrl(spot)} target="_blank" rel="noreferrer" className={`shrink-0 ${textLink}`}>Directions</a>
+                  <Link to={directionsPath(spot, spot.complaints[0].landmark ?? "this place")} className={`shrink-0 ${textLink}`}>Directions</Link>
                 </li>
               ))}
             </ol>
@@ -243,31 +269,4 @@ export default function LeakMap() {
       </div>
     </div>
   );
-}
-
-/** Built as elements, never as HTML text, because the words come from customers. */
-function popup(complaint: Complaint, open: () => void) {
-  const root = document.createElement("div");
-  const line = (tag: "strong" | "p", text: string) => {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    root.append(element);
-  };
-  line("strong", complaint.reference);
-  line("p", `${complaint.subject}. ${complaint.landmark ?? ""}`);
-  line("p", `${complaint.status}, ${complaint.priority.toLowerCase()} priority`);
-  const satellite = document.createElement("a");
-  satellite.textContent = "See it from above";
-  satellite.href = satelliteUrl(complaint.gps!.latitude, complaint.gps!.longitude, 20);
-  satellite.target = "_blank";
-  satellite.rel = "noreferrer";
-  satellite.style.cssText = "display:block;margin-bottom:6px;color:#087E9A;font-weight:700";
-  root.append(satellite);
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Open complaint";
-  button.style.cssText = "color:#087E9A;font-weight:700;cursor:pointer";
-  button.addEventListener("click", open);
-  root.append(button);
-  return root;
 }

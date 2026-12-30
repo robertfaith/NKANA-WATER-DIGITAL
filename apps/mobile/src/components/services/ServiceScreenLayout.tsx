@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import LoadingScreen from "../common/LoadingScreen";
 
 interface Props {
@@ -26,6 +26,8 @@ interface Props {
 
 /** Header with a back button + scrolling, keyboard-aware body for every service screen. */
 export default function ServiceScreenLayout({ title, subtitle, onBack, busyMessage, children }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -86,14 +88,14 @@ export default function ServiceScreenLayout({ title, subtitle, onBack, busyMessa
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.bg },
   flex: { flex: 1 },
   shadow: {
     backgroundColor: COLORS.primary,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.3,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -126,4 +128,4 @@ const styles = StyleSheet.create({
   title: { color: COLORS.white, fontSize: 22, fontWeight: "800" },
   subtitle: { color: "#D6E6FF", fontSize: 13, marginTop: 2 },
   content: { padding: 16, gap: 16 },
-});
+}));

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { formatVolume } from "../../utils/formatVolume";
 
 interface Props {
@@ -10,9 +10,11 @@ interface Props {
 }
 
 export default function GoalProgress({ label, usedLitres, goalLitres }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const pct = goalLitres > 0 ? Math.round((usedLitres / goalLitres) * 100) : 0;
   const fill = Math.min(100, pct);
-  const color = pct > 100 ? COLORS.danger : pct >= 80 ? "#F5A524" : COLORS.green;
+  const color = pct > 100 ? COLORS.danger : pct >= 80 ? "#F5A524" : COLORS.greenInk;
   const message =
     pct > 100
       ? "You are over your goal."
@@ -53,12 +55,12 @@ export default function GoalProgress({ label, usedLitres, goalLitres }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderRadius: 18, padding: 16, gap: 10 },
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { color: COLORS.text, fontSize: 15.5, fontWeight: "800" },
   pct: { fontSize: 16, fontWeight: "800" },
-  track: { height: 12, borderRadius: 6, backgroundColor: "#E2EDFA", overflow: "hidden" },
+  track: { height: 12, borderRadius: 6, backgroundColor: COLORS.track, overflow: "hidden" },
   fill: { height: 12, borderRadius: 6 },
   text: { color: COLORS.textDim, fontSize: 13.5, lineHeight: 19 },
-});
+}));

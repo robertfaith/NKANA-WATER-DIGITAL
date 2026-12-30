@@ -7,7 +7,7 @@ import BillDetailModal from "../../components/services/BillDetailModal";
 import Notice from "../../components/services/Notice";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
 import StatusBadge from "../../components/services/StatusBadge";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { PAYMENT_METHODS } from "../../constants/serviceOptions";
 import { useCustomerStore } from "../../services/customerStore";
 import { Bill } from "../../types/services.types";
@@ -16,6 +16,8 @@ import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
 
 export default function ViewBillsScreen() {
+  const styles = useStyles();
+  const COLORS = useColors();
   const router = useRouter();
   const { customer, bills, payments } = useCustomerStore();
   const [selected, setSelected] = useState<Bill | null>(null);
@@ -48,7 +50,7 @@ export default function ViewBillsScreen() {
         {purchases.map((p) => (
           <View key={p.id} style={styles.row}>
             <View style={[styles.rowIcon, { backgroundColor: COLORS.infoBg }]}>
-              <Ionicons name="water" size={20} color={COLORS.primary} />
+              <Ionicons name="water" size={20} color={COLORS.primaryInk} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>{formatCurrency(p.amount)}</Text>
@@ -110,7 +112,7 @@ export default function ViewBillsScreen() {
           style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
         >
           <View style={[styles.rowIcon, { backgroundColor: COLORS.infoBg }]}>
-            <Ionicons name="document-text" size={20} color={COLORS.primary} />
+            <Ionicons name="document-text" size={20} color={COLORS.primaryInk} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>{b.period}</Text>
@@ -137,6 +139,7 @@ export default function ViewBillsScreen() {
 }
 
 function Meta({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.metaItem}>
       <Text style={styles.metaLabel}>{label}</Text>
@@ -147,12 +150,12 @@ function Meta({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   hero: {
     backgroundColor: COLORS.card,
     borderRadius: 22,
     padding: 18,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
@@ -160,7 +163,7 @@ const styles = StyleSheet.create({
   },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   heroLabel: { color: COLORS.textDim, fontSize: 13.5, fontWeight: "700" },
-  heroValue: { color: COLORS.primary, fontSize: 34, fontWeight: "800", marginTop: 4 },
+  heroValue: { color: COLORS.primaryInk, fontSize: 34, fontWeight: "800", marginTop: 4 },
   heroNote: { color: COLORS.textDim, fontSize: 13, marginTop: 2 },
   heroActions: { flexDirection: "row", gap: 10, marginTop: 16 },
   meta: { flexDirection: "row", gap: 8, marginTop: 14, backgroundColor: COLORS.fieldBg, borderRadius: 14, padding: 12 },
@@ -181,5 +184,5 @@ const styles = StyleSheet.create({
   rowTitle: { color: COLORS.text, fontSize: 15, fontWeight: "800" },
   rowSub: { color: COLORS.textDim, fontSize: 12.5, marginTop: 2 },
   rowRef: { color: COLORS.textFaint, fontSize: 11, marginTop: 2 },
-  credit: { color: COLORS.green, fontSize: 14, fontWeight: "800" },
-});
+  credit: { color: COLORS.greenInk, fontSize: 14, fontWeight: "800" },
+}));

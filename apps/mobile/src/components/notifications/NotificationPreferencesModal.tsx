@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
-import { CATEGORY_META, CATEGORY_ORDER } from "../../services/notificationCategories";
+import { themed, useColors } from "../../constants/theme";
+import { useCategoryMeta, CATEGORY_ORDER } from "../../services/notificationCategories";
 import { NotificationCategory, NotificationPrefs } from "../../services/notifications.types";
 
 interface Props {
@@ -12,6 +12,9 @@ interface Props {
 }
 
 export default function NotificationPreferencesModal({ visible, prefs, onChange, onClose }: Props) {
+  const styles = useStyles();
+  const CATEGORY_META = useCategoryMeta();
+  const COLORS = useColors();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
@@ -37,7 +40,7 @@ export default function NotificationPreferencesModal({ visible, prefs, onChange,
                 <Switch
                   value={prefs[c]}
                   onValueChange={(v) => onChange(c, v)}
-                  trackColor={{ false: "#C9D6E6", true: COLORS.primary }}
+                  trackColor={{ false: COLORS.border, true: COLORS.primary }}
                   thumbColor={COLORS.white}
                   accessibilityLabel={meta.label}
                 />
@@ -54,7 +57,7 @@ export default function NotificationPreferencesModal({ visible, prefs, onChange,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(10,30,60,0.45)", justifyContent: "flex-end" },
   sheet: {
     backgroundColor: COLORS.bg,
@@ -77,4 +80,4 @@ const styles = StyleSheet.create({
   label: { color: COLORS.text, fontSize: 14.5, fontWeight: "800" },
   desc: { color: COLORS.textDim, fontSize: 12.5, marginTop: 1, lineHeight: 17 },
   note: { color: COLORS.textFaint, fontSize: 12, lineHeight: 17, marginTop: 14 },
-});
+}));

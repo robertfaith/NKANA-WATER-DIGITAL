@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TextInput, TextInputProps, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 interface Props extends TextInputProps {
   label: string;
@@ -14,13 +14,15 @@ interface Props extends TextInputProps {
 }
 
 export default function FormField({ label, error, hint, locked, badge, prefix, multiline, style, ...input }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   return (
     <View style={styles.wrap}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
         {badge ? (
           <View style={styles.badge}>
-            <Ionicons name="shield-checkmark" size={12} color={COLORS.green} />
+            <Ionicons name="shield-checkmark" size={12} color={COLORS.greenInk} />
             <Text style={styles.badgeText}>{badge}</Text>
           </View>
         ) : null}
@@ -50,7 +52,7 @@ export default function FormField({ label, error, hint, locked, badge, prefix, m
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: { gap: 6 },
   labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: { color: COLORS.text, fontSize: 13.5, fontWeight: "700" },
@@ -63,7 +65,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 999,
   },
-  badgeText: { color: COLORS.green, fontSize: 11, fontWeight: "800" },
+  badgeText: { color: COLORS.greenInk, fontSize: 11, fontWeight: "800" },
   box: {
     flexDirection: "row",
     alignItems: "center",
@@ -75,11 +77,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   boxMulti: { alignItems: "flex-start" },
-  boxLocked: { backgroundColor: "#EEF3F9" },
+  boxLocked: { backgroundColor: COLORS.lockedBg },
   boxError: { borderColor: COLORS.danger },
   prefix: { color: COLORS.textDim, fontSize: 15, fontWeight: "700" },
   input: { flex: 1, paddingVertical: 13, fontSize: 15.5, color: COLORS.text, fontWeight: "600" },
   inputMulti: { minHeight: 96, textAlignVertical: "top" },
   error: { color: COLORS.danger, fontSize: 12.5, fontWeight: "600" },
   hint: { color: COLORS.textDim, fontSize: 12.5 },
-});
+}));

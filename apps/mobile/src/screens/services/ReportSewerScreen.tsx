@@ -10,7 +10,7 @@ import SelectField from "../../components/services/SelectField";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
 import SavedForLater from "../../components/services/SavedForLater";
 import SuccessView from "../../components/services/SuccessView";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { SEWER_PROBLEM_TYPES } from "../../constants/serviceOptions";
 import { submitSewerReport } from "../../services/customerApi";
 import { useCustomerStore } from "../../services/customerStore";
@@ -22,6 +22,7 @@ import { isValidPhone, normalizePhone } from "../../utils/validation";
 type Errors = Partial<Record<"problemType" | "overflowing" | "location" | "description" | "phone" | "gps" | "photo", string>>;
 
 export default function ReportSewerScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { customer } = useCustomerStore();
 
@@ -229,20 +230,22 @@ function Choice({
   danger?: boolean;
   onPress: () => void;
 }) {
-  const accent = danger ? COLORS.danger : COLORS.primary;
+  const styles = useStyles();
+  const COLORS = useColors();
+  const accent = danger ? COLORS.danger : COLORS.primaryInk;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      style={[styles.choice, selected && { borderColor: accent, backgroundColor: danger ? "#FDECEC" : COLORS.infoBg }]}
+      style={[styles.choice, selected && { borderColor: accent, backgroundColor: danger ? COLORS.dangerBg : COLORS.infoBg }]}
     >
       <Text style={[styles.choiceText, selected && { color: accent }]}>{label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   label: { color: COLORS.text, fontSize: 13.5, fontWeight: "700" },
   choices: { flexDirection: "row", gap: 10 },
   choice: {
@@ -256,4 +259,4 @@ const styles = StyleSheet.create({
   },
   choiceText: { color: COLORS.textDim, fontSize: 14.5, fontWeight: "800" },
   error: { color: COLORS.danger, fontSize: 12.5, fontWeight: "600" },
-});
+}));

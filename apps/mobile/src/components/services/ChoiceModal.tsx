@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, Pressable, StyleSheet, Text } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 export interface Choice {
   label: string;
@@ -17,6 +17,8 @@ interface Props {
 
 /** Works on phone and web (unlike Alert.alert buttons). */
 export default function ChoiceModal({ visible, title, choices, onClose }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
@@ -31,7 +33,7 @@ export default function ChoiceModal({ visible, title, choices, onClose }: Props)
                 c.onPress();
               }}
             >
-              <Ionicons name={c.icon} size={22} color={COLORS.primary} />
+              <Ionicons name={c.icon} size={22} color={COLORS.primaryInk} />
               <Text style={styles.choiceText}>{c.label}</Text>
             </Pressable>
           ))}
@@ -44,7 +46,7 @@ export default function ChoiceModal({ visible, title, choices, onClose }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(10,30,60,0.45)", justifyContent: "flex-end", padding: 16 },
   sheet: { backgroundColor: COLORS.card, borderRadius: 22, padding: 16, gap: 4 },
   title: { color: COLORS.text, fontSize: 16, fontWeight: "800", marginBottom: 8, paddingHorizontal: 4 },
@@ -52,4 +54,4 @@ const styles = StyleSheet.create({
   choiceText: { color: COLORS.text, fontSize: 15.5, fontWeight: "600" },
   cancel: { alignItems: "center", paddingVertical: 14, marginTop: 4 },
   cancelText: { color: COLORS.textDim, fontSize: 15, fontWeight: "700" },
-});
+}));

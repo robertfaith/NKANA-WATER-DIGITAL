@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
 import AppButton from "../common/AppButton";
@@ -12,6 +12,7 @@ interface Props {
 }
 
 export default function BalanceCard({ amount, currency, dueDate, onPay }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Account Balance</Text>
@@ -22,7 +23,7 @@ export default function BalanceCard({ amount, currency, dueDate, onPay }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   soon: { color: COLORS.text, fontSize: 16, fontWeight: "700", marginTop: 8 },
   card: {
     backgroundColor: COLORS.card,
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   label: { color: COLORS.textDim, fontSize: 14, fontWeight: "600" },
-  amount: { color: COLORS.primary, fontSize: 32, fontWeight: "800", marginTop: 4 },
+  amount: { color: COLORS.primaryInk, fontSize: 32, fontWeight: "800", marginTop: 4 },
   due: { color: COLORS.textDim, fontSize: 13, marginTop: 2 },
   btn: { alignSelf: "stretch", marginTop: 16 },
-});
+}));

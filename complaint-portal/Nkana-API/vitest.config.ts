@@ -9,6 +9,7 @@ export default defineConfig({
       CORS_ORIGINS: 'http://localhost:5173',
       COOKIE_SECURE: 'false',
       GIS_URL: 'http://127.0.0.1:18888/geoserver/nkana_water', // a pretend one, see tests/pretendGis.ts
+      ROUTING_URL: 'http://127.0.0.1:18888',
       UPLOAD_DIR: '../nkana-test-uploads',
     },
   },

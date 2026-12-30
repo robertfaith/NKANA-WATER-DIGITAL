@@ -1,17 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 
 type Tone = "info" | "warning" | "success" | "danger";
 
-const TONES: Record<Tone, { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
+const useTones = themed((COLORS): Record<Tone, { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> => ({
   info: { bg: COLORS.infoBg, fg: COLORS.primaryDark, icon: "information-circle" },
   warning: { bg: COLORS.warningBg, fg: COLORS.warning, icon: "warning" },
-  success: { bg: COLORS.successBg, fg: "#14753A", icon: "checkmark-circle" },
-  danger: { bg: "#FDECEC", fg: COLORS.danger, icon: "alert-circle" },
-};
+  success: { bg: COLORS.successBg, fg: COLORS.greenText, icon: "checkmark-circle" },
+  danger: { bg: COLORS.dangerBg, fg: COLORS.danger, icon: "alert-circle" },
+}));
 
 export default function Notice({ tone = "info", children }: { tone?: Tone; children: string }) {
+  const TONES = useTones();
   const t = TONES[tone];
   return (
     <View style={[styles.box, { backgroundColor: t.bg }]} accessibilityRole="alert">

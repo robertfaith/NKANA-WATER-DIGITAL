@@ -6,7 +6,7 @@ import AppButton from "../../components/common/AppButton";
 import Notice from "../../components/services/Notice";
 import ReportPhoto from "../../components/services/ReportPhoto";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { answerRepair, getMyReports } from "../../services/myReports";
 import { discardReport, sendWaiting, useOutbox } from "../../services/outbox";
 import { MyReport } from "../../types/reports.types";
@@ -16,6 +16,8 @@ const STEPS = ["Received", "Assigned", "Being worked on", "Fixed"] as const;
 const photoNames = { REPORT: "Your photo", BEFORE: "Before the repair", AFTER: "After the repair" };
 
 export default function MyReportsScreen() {
+  const styles = useStyles();
+  const COLORS = useColors();
   const router = useRouter();
   const waiting = useOutbox();
   const [reports, setReports] = useState<MyReport[] | null>(null);
@@ -70,7 +72,7 @@ export default function MyReportsScreen() {
           <Text style={styles.dim}>These are safe on your phone. They are sent by themselves when you have a network.</Text>
           {waiting.map((draft) => (
             <View key={draft.key} style={styles.waiting}>
-              <Ionicons name={draft.problem ? "alert-circle" : "cloud-upload-outline"} size={22} color={draft.problem ? COLORS.danger : COLORS.primary} />
+              <Ionicons name={draft.problem ? "alert-circle" : "cloud-upload-outline"} size={22} color={draft.problem ? COLORS.danger : COLORS.primaryInk} />
               <View style={styles.flex}>
                 <Text style={styles.bold}>{draft.title}</Text>
                 <Text style={[styles.dim, draft.problem ? styles.danger : null]}>{draft.problem ?? formatDateTime(draft.createdAt)}</Text>
@@ -102,6 +104,8 @@ export default function MyReportsScreen() {
 }
 
 function ReportCard({ report, open, onToggle, onAnswered }: { report: MyReport; open: boolean; onToggle: () => void; onAnswered: () => Promise<void> }) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const [saying, setSaying] = useState(false);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -199,7 +203,7 @@ function ReportCard({ report, open, onToggle, onAnswered }: { report: MyReport; 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   flex: { flex: 1 },
   card: { backgroundColor: COLORS.card, borderRadius: 18, padding: 16, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -208,18 +212,18 @@ const styles = StyleSheet.create({
   text: { color: COLORS.text, fontSize: 14, lineHeight: 20 },
   dim: { color: COLORS.textDim, fontSize: 13, lineHeight: 19 },
   small: { color: COLORS.textDim, fontSize: 12 },
-  green: { color: "#14753A" },
+  green: { color: COLORS.greenText },
   danger: { color: COLORS.danger, fontSize: 13, fontWeight: "600" },
-  link: { color: COLORS.primary, fontSize: 14, fontWeight: "800" },
+  link: { color: COLORS.primaryInk, fontSize: 14, fontWeight: "800" },
   waiting: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: COLORS.fieldBg, borderRadius: 12, padding: 12 },
   steps: { flexDirection: "row", gap: 6, marginTop: 2 },
-  step: { flex: 1, height: 7, borderRadius: 4, backgroundColor: "#DCE8F4" },
+  step: { flex: 1, height: 7, borderRadius: 4, backgroundColor: COLORS.track },
   stepDone: { backgroundColor: COLORS.primary },
   stepFixed: { backgroundColor: COLORS.green },
   ask: { backgroundColor: COLORS.successBg, borderRadius: 14, padding: 14, gap: 10 },
   input: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, minHeight: 84, padding: 12, fontSize: 14.5, color: COLORS.text, textAlignVertical: "top" },
-  details: { borderTopWidth: 1, borderTopColor: "#E3ECF5", paddingTop: 12, gap: 12 },
+  details: { borderTopWidth: 1, borderTopColor: COLORS.line, paddingTop: 12, gap: 12 },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   photo: { gap: 4 },
-  update: { borderLeftWidth: 3, borderLeftColor: "#BFD8F3", paddingLeft: 12, gap: 2 },
-});
+  update: { borderLeftWidth: 3, borderLeftColor: COLORS.border, paddingLeft: 12, gap: 2 },
+}));

@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { BlurTargetView, BlurView } from "expo-blur";
+import { themed, useColors, useScheme } from "./src/constants/theme";
 import { ApiError } from "./src/services/api";
 
 /* ------------------------------------------------------------------ */
@@ -55,20 +56,6 @@ interface LoginScreenProps {
 /* Constants                                                           */
 /* ------------------------------------------------------------------ */
 
-const COLORS = {
-  card: "#FFFFFF",
-  primary: "#0B5ED7",
-  primaryDark: "#0A3D91",
-  green: "#1E9E4A",
-  text: "#0F2A4A",
-  textDim: "#51667F",
-  textFaint: "#93A4B8",
-  border: "#C9DBEE",
-  fieldBg: "#F5F9FE",
-  danger: "#C62828",
-  ctaText: "#FFFFFF",
-};
-
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 60;
 const EMPTY_OTP = Array(OTP_LENGTH).fill("") as string[];
@@ -103,6 +90,9 @@ export default function LoginScreen({
   onVerifyOtp,
   onOpenApplication,
 }: LoginScreenProps) {
+  const styles = useStyles();
+  const COLORS = useColors();
+  const scheme = useScheme();
   const [step, setStep] = useState<Step>("account");
   const [meter, setMeter] = useState("");
   const [account, setAccount] = useState<AccountInfo | null>(null);
@@ -279,6 +269,7 @@ export default function LoginScreen({
           style={styles.backgroundImage}
           resizeMode="cover"
         />
+        {scheme === "dark" && <View style={[StyleSheet.absoluteFill, styles.night]} />}
       </BlurTargetView>
 
       <KeyboardAvoidingView
@@ -294,9 +285,10 @@ export default function LoginScreen({
             blurTarget={backgroundRef}
             blurMethod="dimezisBlurViewSdk31Plus"
             intensity={50}
-            tint="light"
+            tint={scheme}
             style={styles.card}
           >
+            {scheme === "dark" && <View style={[StyleSheet.absoluteFill, styles.night, styles.behind]} />}
             {showBack && (
               <TouchableOpacity onPress={back} style={styles.backBtn}>
                 <Text style={styles.backText}>‹ Back</Text>
@@ -512,7 +504,7 @@ export default function LoginScreen({
         blurTarget={backgroundRef}
         blurMethod="dimezisBlurViewSdk31Plus"
         intensity={50}
-        tint="default"
+        tint={scheme === "dark" ? "dark" : "default"}
         style={styles.footer}
       >
         <Text style={styles.footerText}>
@@ -528,6 +520,7 @@ export default function LoginScreen({
 /* ------------------------------------------------------------------ */
 
 function ErrorText({ message }: { message: string | null }) {
+  const styles = useStyles();
   if (!message) return null;
   return <Text style={styles.errorText}>{message}</Text>;
 }
@@ -543,6 +536,7 @@ function PrimaryButton({
   loading: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <TouchableOpacity
       style={[styles.cta, loading && styles.ctaDisabled]}
@@ -561,6 +555,8 @@ function PhoneField({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const styles = useStyles();
+  const COLORS = useColors();
   return (
     <View style={styles.phoneField}>
       <View style={styles.cc}>
@@ -583,12 +579,15 @@ function PhoneField({
 /* Styles                                                              */
 /* ------------------------------------------------------------------ */
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   flex: { flex: 1, backgroundColor: "transparent" },
   backgroundImage: {
     width: "100%",
     height: "100%",
   },
+  /** Dims the bright picture in the dark look */
+  night: { backgroundColor: "rgba(6, 15, 31, 0.62)" },
+  behind: { zIndex: -1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
@@ -597,10 +596,10 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "rgba(255, 255, 255, 0.45)",
+    backgroundColor: COLORS.glass,
     borderRadius: 40,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.7)",
+    borderColor: COLORS.glassBorder,
     overflow: "hidden",
     paddingHorizontal: 24,
     paddingTop: 28,
@@ -608,12 +607,12 @@ const styles = StyleSheet.create({
   },
   logo: { alignSelf: "center", width: 112, height: 100, marginBottom: 14 },
   backBtn: { alignSelf: "flex-start", marginBottom: 8 },
-  backText: { color: COLORS.primary, fontWeight: "700", fontSize: 15 },
+  backText: { color: COLORS.primaryInk, fontWeight: "700", fontSize: 15 },
 
   title: {
     fontSize: 24,
     fontWeight: "700",
-    color: COLORS.green,
+    color: COLORS.greenInk,
     textAlign: "center",
     marginTop: 6,
   },
@@ -645,7 +644,7 @@ const styles = StyleSheet.create({
 
   accountTag: {
     alignSelf: "flex-start",
-    backgroundColor: "#E3F0FF",
+    backgroundColor: COLORS.infoBg,
     color: COLORS.primaryDark,
     fontWeight: "700",
     fontSize: 13,
@@ -667,7 +666,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     backgroundColor: COLORS.fieldBg,
   },
-  optionSelected: { borderColor: COLORS.primary, backgroundColor: "#EAF3FF" },
+  optionSelected: { borderColor: COLORS.primaryInk, backgroundColor: COLORS.softBg },
   optionDisabled: { opacity: 0.45 },
   optionBody: { flex: 1, paddingRight: 10 },
   optionTitle: { fontSize: 14.5, fontWeight: "700", color: COLORS.text },
@@ -681,7 +680,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  radioSelected: { borderColor: COLORS.primary },
+  radioSelected: { borderColor: COLORS.primaryInk },
   radioDot: {
     width: 10,
     height: 10,
@@ -746,7 +745,7 @@ const styles = StyleSheet.create({
   },
   resendLabel: { fontSize: 13.5, color: COLORS.textDim },
   resendTimer: { fontSize: 13.5, color: COLORS.textFaint, fontWeight: "700" },
-  resendActive: { fontSize: 13.5, color: COLORS.primary, fontWeight: "700" },
+  resendActive: { fontSize: 13.5, color: COLORS.primaryInk, fontWeight: "700" },
 
   cta: {
     marginTop: 28,
@@ -762,7 +761,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   ctaDisabled: { opacity: 0.5 },
-  ctaText: { color: COLORS.ctaText, fontWeight: "700", fontSize: 16 },
+  ctaText: { color: COLORS.white, fontWeight: "700", fontSize: 16 },
 
   errorText: { color: COLORS.danger, fontSize: 13, marginTop: 12 },
 
@@ -792,4 +791,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   footerText: { color: "#FFFFFF", fontSize: 13.5, fontWeight: "700" },
-});
+}));

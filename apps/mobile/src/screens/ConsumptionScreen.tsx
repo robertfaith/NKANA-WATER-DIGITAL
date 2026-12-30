@@ -11,7 +11,7 @@ import PeriodTabs from "../components/consumption/PeriodTabs";
 import StatCard from "../components/consumption/StatCard";
 import TipsCard from "../components/consumption/TipsCard";
 import ServiceScreenLayout from "../components/services/ServiceScreenLayout";
-import { COLORS } from "../constants/colors";
+import { themed, useColors } from "../constants/theme";
 import { AVAILABLE_PERIODS, MAX_OFFSET_BACK } from "../constants/consumption";
 import { getConsumption } from "../services/consumptionService";
 import { useCustomerStore } from "../services/customerStore";
@@ -21,6 +21,8 @@ import { buildInsights, compare, pickTips } from "../utils/consumptionInsights";
 import { formatVolume } from "../utils/formatVolume";
 
 export default function ConsumptionScreen() {
+  const styles = useStyles();
+  const COLORS = useColors();
   const router = useRouter();
   const { customer } = useCustomerStore();
   const prepaid = customer.accountType === "prepaid";
@@ -81,7 +83,7 @@ export default function ConsumptionScreen() {
           </View>
         ) : (
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
+            <ActivityIndicator size="large" color={COLORS.primaryInk} />
             <Text style={styles.loadingText}>Loading your water usage…</Text>
           </View>
         )}
@@ -138,16 +140,16 @@ export default function ConsumptionScreen() {
           </View>
 
           {cmp && !sel ? (
-            <View style={[styles.delta, { backgroundColor: lessThanBefore ? "#E8F7EE" : cmp.pct > 3 ? "#FFF3DB" : "#E6F0FF" }]}>
+            <View style={[styles.delta, { backgroundColor: lessThanBefore ? COLORS.successBg : cmp.pct > 3 ? COLORS.amberBg : COLORS.infoBg }]}>
               <Ionicons
                 name={lessThanBefore ? "arrow-down" : cmp.pct > 3 ? "arrow-up" : "remove"}
                 size={14}
-                color={lessThanBefore ? "#14753A" : cmp.pct > 3 ? "#B7791F" : COLORS.primaryDark}
+                color={lessThanBefore ? COLORS.greenText : cmp.pct > 3 ? COLORS.warning : COLORS.primaryDark}
               />
               <Text
                 style={[
                   styles.deltaText,
-                  { color: lessThanBefore ? "#14753A" : cmp.pct > 3 ? "#B7791F" : COLORS.primaryDark },
+                  { color: lessThanBefore ? COLORS.greenText : cmp.pct > 3 ? COLORS.warning : COLORS.primaryDark },
                 ]}
               >
                 {Math.abs(cmp.pct)}% vs {data.previousLabel}
@@ -167,7 +169,7 @@ export default function ConsumptionScreen() {
         <View style={styles.legend}>
           <Legend color="#7FB2F0" label="Usage" />
           {data.chartGoalLitres !== null ? <Legend color="#F5A524" label={monthly ? "Over monthly goal" : "Over daily goal"} /> : null}
-          {data.chartGoalLitres !== null ? <Legend color={COLORS.green} label="Goal" dashed /> : null}
+          {data.chartGoalLitres !== null ? <Legend color={COLORS.greenInk} label="Goal" dashed /> : null}
         </View>
 
         <Text style={styles.hint}>{monthly ? "Tap a month to see its usage." : "Tap a bar to see its exact usage."}</Text>
@@ -177,15 +179,15 @@ export default function ConsumptionScreen() {
       <View style={styles.stats}>
         <StatCard
           icon="speedometer-outline"
-          color={COLORS.primary}
+          color={COLORS.primaryInk}
           bg={COLORS.infoBg}
           value={formatVolume(data.averageLitres)}
           label={data.averageLabel}
         />
         <StatCard
           icon="flash-outline"
-          color="#D97706"
-          bg="#FFF3DB"
+          color={COLORS.orange}
+          bg={COLORS.amberBg}
           value={data.peak ? formatVolume(data.peak.litres) : "–"}
           label="Highest"
           sub={peakCaption.replace("Peak · ", "")}
@@ -193,16 +195,16 @@ export default function ConsumptionScreen() {
         {prepaid ? (
           <StatCard
             icon="wallet-outline"
-            color={COLORS.green}
-            bg="#E8F7EE"
+            color={COLORS.greenInk}
+            bg={COLORS.successBg}
             value={`${customer.waterCreditM3} m³`}
             label="Credit left"
           />
         ) : (
           <StatCard
             icon="cash-outline"
-            color={COLORS.green}
-            bg="#E8F7EE"
+            color={COLORS.greenInk}
+            bg={COLORS.successBg}
             value={estimatedCharge.toFixed(2)}
             label="Est. charge"
             sub="In Kwacha"
@@ -234,6 +236,7 @@ export default function ConsumptionScreen() {
 }
 
 function Legend({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.legendItem}>
       {dashed ? (
@@ -246,7 +249,7 @@ function Legend({ color, label, dashed }: { color: string; label: string; dashed
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   loadingBox: { alignItems: "center", gap: 12, paddingVertical: 60 },
   loadingText: { color: COLORS.textDim, fontSize: 14, fontWeight: "600" },
   errorBox: { alignItems: "center", gap: 12, backgroundColor: COLORS.card, borderRadius: 18, padding: 24 },
@@ -257,7 +260,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 16,
     gap: 14,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
@@ -278,4 +281,4 @@ const styles = StyleSheet.create({
   stats: { flexDirection: "row", gap: 10 },
   section: { color: COLORS.text, fontSize: 17, fontWeight: "800", marginTop: 4 },
   footnote: { color: COLORS.textFaint, fontSize: 12, textAlign: "center", lineHeight: 17 },
-});
+}));

@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 
 interface Props {
   message?: string;
@@ -17,6 +17,7 @@ interface Props {
 }
 
 export default function LoadingScreen({ message = "Loading…", overlay = false }: Props) {
+  const styles = useStyles();
   const [pulse] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export default function LoadingScreen({ message = "Loading…", overlay = false 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: {
     flex: 1,
     alignItems: "center",
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(255,255,255,0.45)",
+    backgroundColor: COLORS.veil,
   },
   center: { width: 160, height: 160, alignItems: "center", justifyContent: "center" },
   ring: {
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
     height: 110,
     borderRadius: 55,
     borderWidth: 3,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryInk,
   },
   logoCircle: {
     width: 110,
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.25,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
@@ -124,4 +125,4 @@ const styles = StyleSheet.create({
   },
   logo: { width: 80, height: 80 },
   text: { marginTop: 18, color: COLORS.primaryDark, fontSize: 14, fontWeight: "700" },
-});
+}));

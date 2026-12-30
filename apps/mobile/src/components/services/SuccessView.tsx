@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import AppButton from "../common/AppButton";
 import Notice from "./Notice";
 import SummaryRows, { SummaryRow } from "./SummaryRows";
@@ -34,6 +34,8 @@ export default function SuccessView({
   secondaryLabel,
   onSecondary,
 }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const [scale] = useState(() => new Animated.Value(0.4));
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function SuccessView({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: { alignItems: "center", gap: 12 },
   circle: {
     width: 88,
@@ -115,4 +117,4 @@ const styles = StyleSheet.create({
   ref: { color: COLORS.primaryDark, fontSize: 17, fontWeight: "800", letterSpacing: 0.4 },
   full: { alignSelf: "stretch" },
   actions: { alignSelf: "stretch", gap: 10, marginTop: 6 },
-});
+}));

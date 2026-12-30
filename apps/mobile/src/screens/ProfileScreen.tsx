@@ -5,12 +5,14 @@ import AppButton from "../components/common/AppButton";
 import AppHeader from "../components/common/AppHeader";
 import GateMessage from "../components/common/GateMessage";
 import LoadingScreen from "../components/common/LoadingScreen";
-import { COLORS } from "../constants/colors";
+import ThemePicker from "../components/common/ThemePicker";
+import { themed } from "../constants/theme";
 import { getDashboard } from "../services/accountService";
 import { sessionStore } from "../services/session";
 import { DashboardData } from "../types/dashboard.types";
 
 function Row({ label, value }: { label: string; value?: string }) {
+  const styles = useStyles();
   if (!value) return null;
   return (
     <View style={styles.row}>
@@ -21,6 +23,7 @@ function Row({ label, value }: { label: string; value?: string }) {
 }
 
 export default function ProfileScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +72,8 @@ export default function ProfileScreen() {
           <Row label="Status" value={data.account.status === "active" ? "Active" : "Suspended"} />
         </View>
 
+        <ThemePicker />
+
         <AppButton label="Update profile" onPress={() => router.push("/service/update-profile")} />
         <AppButton label="Notifications" variant="outline" onPress={() => router.push("/notifications")} />
         <AppButton label="Log out" variant="outline" onPress={logout} />
@@ -77,7 +82,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: { padding: 16, gap: 16 },
   avatarWrap: { alignItems: "center", marginTop: 8 },
@@ -102,4 +107,4 @@ const styles = StyleSheet.create({
   },
   rowLabel: { color: COLORS.textDim, fontSize: 14 },
   rowValue: { color: COLORS.text, fontSize: 14, fontWeight: "700", flexShrink: 1, textAlign: "right" },
-});
+}));

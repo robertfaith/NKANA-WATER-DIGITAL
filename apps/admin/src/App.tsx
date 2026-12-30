@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import Logo from "./assets/NkanaLogo.png";
+import ThemeSelect from "./components/ThemeSelect";
 import { canOpen, useAuth } from "./lib/auth";
 import ApplicationPage from "./pages/ApplicationPage";
 import Applications from "./pages/Applications";
@@ -27,9 +28,10 @@ function Layout() {
               <span className="block text-sm text-[#a9ddea]">Water applications</span>
             </span>
           </Link>
-          <div className="ml-auto flex items-center gap-5 text-sm">
+          <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <a href={portal} className="font-semibold text-[#d6e4f7] hover:text-white">Complaint portal</a>
             <span className="hidden font-semibold sm:block">{user.name}</span>
+            <ThemeSelect />
             <button type="button" onClick={() => void signOut()} className="cursor-pointer rounded-lg bg-white/15 px-4 py-2 font-bold hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white">
               Sign out
             </button>

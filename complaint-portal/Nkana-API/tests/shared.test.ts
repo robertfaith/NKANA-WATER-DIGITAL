@@ -418,6 +418,17 @@ describe.runIf(ready)('the shared system', () => {
     await care.agent.get(api('/gis/map?layers=propertyshapefile_debt&bbox=1,2,3,4&width=256')).expect(400);
     expect((await care.agent.get(api('/customers?q=7001002')).expect(200)).body[0]).toMatchObject({ accountNumber: '0007001002' });
 
+    // Directions
+    const way = (p: P, to: string) => p.agent.get(api(`/directions?from=28.2,-12.8&to=${to}`));
+    await request(app).get(api('/directions?from=28.2,-12.8&to=28.21,-12.81')).expect(401);
+    expect((await way(tech, '28.21,-12.81').expect(200)).body).toMatchObject({ steps: [{ type: 'depart' }, { type: 'turn', modifier: 'left', name: 'School Street' }, { type: 'arrive' }] });
+    const routes = asked.length;
+    await way(care, '28.21,-12.81').expect(200); // saved, so not asked twice
+    expect(asked.length).toBe(routes);
+    await way(tech, '28.21,-8.5').expect(404);
+    await way(tech, '0,51').expect(400);
+    await way(tech, '1;evil').expect(400);
+
     // The map server is off: people already in the app keep working
     await new Promise((done) => { pretendGis.close(done); pretendGis.closeAllConnections(); });
     await customerApi('/auth/lookup', { meterOrAccount: '7009999' }, 503);

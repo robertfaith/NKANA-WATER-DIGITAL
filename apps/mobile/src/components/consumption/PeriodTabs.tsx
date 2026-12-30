@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { AVAILABLE_PERIODS } from "../../constants/consumption";
 import { Period } from "../../types/consumption.types";
 
@@ -10,6 +10,7 @@ const TABS = [
 ].filter((tab): tab is { id: Period; label: string } => AVAILABLE_PERIODS.includes(tab.id as Period));
 
 export default function PeriodTabs({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+  const styles = useStyles();
   // One choice is no choice
   if (TABS.length < 2) return null;
 
@@ -33,17 +34,17 @@ export default function PeriodTabs({ value, onChange }: { value: Period; onChang
   );
 }
 
-const styles = StyleSheet.create({
-  track: { flexDirection: "row", backgroundColor: "#D9E8FA", borderRadius: 16, padding: 4 },
+const useStyles = themed((COLORS) => StyleSheet.create({
+  track: { flexDirection: "row", backgroundColor: COLORS.track, borderRadius: 16, padding: 4 },
   tab: { flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: 12 },
   tabActive: {
     backgroundColor: COLORS.card,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.15,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
   text: { color: COLORS.textDim, fontSize: 14.5, fontWeight: "700" },
-  textActive: { color: COLORS.primary, fontWeight: "800" },
-});
+  textActive: { color: COLORS.primaryInk, fontWeight: "800" },
+}));

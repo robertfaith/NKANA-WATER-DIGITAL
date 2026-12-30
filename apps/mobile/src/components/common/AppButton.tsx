@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ViewStyle,
 } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 interface Props {
   label: string;
@@ -25,6 +25,8 @@ export default function AppButton({
   disabled = false,
   style,
 }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const outline = variant === "outline";
   const off = disabled || loading;
   return (
@@ -42,7 +44,7 @@ export default function AppButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={outline ? COLORS.primary : COLORS.white} />
+        <ActivityIndicator color={outline ? COLORS.primaryInk : COLORS.white} />
       ) : (
         <Text style={[styles.text, outline && styles.outlineText]}>{label}</Text>
       )}
@@ -50,7 +52,7 @@ export default function AppButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   base: {
     paddingVertical: 14,
     paddingHorizontal: 18,
@@ -60,8 +62,8 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: COLORS.primary },
   success: { backgroundColor: COLORS.green },
-  outline: { backgroundColor: "transparent", borderWidth: 1.5, borderColor: COLORS.primary },
+  outline: { backgroundColor: "transparent", borderWidth: 1.5, borderColor: COLORS.primaryInk },
   disabled: { opacity: 0.5 },
   text: { color: COLORS.white, fontSize: 15.5, fontWeight: "700" },
-  outlineText: { color: COLORS.primary },
-});
+  outlineText: { color: COLORS.primaryInk },
+}));

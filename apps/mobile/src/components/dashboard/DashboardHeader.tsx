@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 interface Props {
   fullName: string;
@@ -17,6 +17,8 @@ export default function DashboardHeader({
   onMenuPress,
   onBellPress,
 }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const insets = useSafeAreaInsets();
   const initial = fullName.trim().charAt(0).toUpperCase() || "?";
 
@@ -45,7 +47,7 @@ export default function DashboardHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: {
     backgroundColor: COLORS.primary,
     paddingHorizontal: 20,
@@ -74,7 +76,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontWeight: "800", color: COLORS.primaryDark, fontSize: 16 },
+  avatarText: { fontWeight: "800", color: "#0A3D91", fontSize: 16 },
   hello: { color: COLORS.white, fontSize: 22, fontWeight: "800", marginTop: 20 },
   sub: { color: "#D6E6FF", fontSize: 14, marginTop: 2 },
-});
+}));

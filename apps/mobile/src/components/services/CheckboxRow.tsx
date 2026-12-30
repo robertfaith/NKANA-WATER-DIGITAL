@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 interface Props {
   checked: boolean;
@@ -10,6 +10,8 @@ interface Props {
 }
 
 export default function CheckboxRow({ checked, label, error, onToggle }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   return (
     <View style={{ gap: 6 }}>
       <Pressable
@@ -28,7 +30,7 @@ export default function CheckboxRow({ checked, label, error, onToggle }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   row: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   box: {
     width: 24,
@@ -41,8 +43,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 1,
   },
-  boxOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  boxOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primaryInk },
   boxError: { borderColor: COLORS.danger },
   label: { flex: 1, color: COLORS.text, fontSize: 14, lineHeight: 20 },
   error: { color: COLORS.danger, fontSize: 12.5, fontWeight: "600" },
-});
+}));

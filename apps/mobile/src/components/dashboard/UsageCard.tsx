@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { UsagePoint } from "../../types/dashboard.types";
 
 const RING = 84;
@@ -18,6 +18,8 @@ interface Props {
 }
 
 export default function UsageCard({ data, allowance = 30 }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const [open, setOpen] = useState(false);
   const [period, setPeriod] = useState<"this" | "last">("this");
 
@@ -48,7 +50,7 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
         <View>
           <Pressable style={styles.select} onPress={() => setOpen((o) => !o)} hitSlop={8}>
             <Text style={styles.selectText}>{label}</Text>
-            <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={COLORS.primary} />
+            <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={COLORS.primaryInk} />
           </Pressable>
 
           {open && (
@@ -80,7 +82,7 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
                 cx={RING / 2}
                 cy={RING / 2}
                 r={RADIUS}
-                stroke="#CFE2FA"
+                stroke={COLORS.track}
                 strokeWidth={STROKE}
                 fill="none"
               />
@@ -88,7 +90,7 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
                 cx={RING / 2}
                 cy={RING / 2}
                 r={RADIUS}
-                stroke={over ? COLORS.danger : COLORS.primary}
+                stroke={over ? COLORS.danger : COLORS.primaryInk}
                 strokeWidth={STROKE}
                 fill="none"
                 strokeLinecap="round"
@@ -100,7 +102,7 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
               />
             </Svg>
             <View style={styles.ringCenter}>
-              <Ionicons name="water" size={16} color={over ? COLORS.danger : COLORS.primary} />
+              <Ionicons name="water" size={16} color={over ? COLORS.danger : COLORS.primaryInk} />
               <Text style={styles.pct}>{pct}%</Text>
             </View>
           </View>
@@ -132,13 +134,13 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: { zIndex: 20 }, // keeps the dropdown above the cards below
 
   headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   title: { color: COLORS.text, fontSize: 18, fontWeight: "800" },
   select: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
-  selectText: { color: COLORS.primary, fontSize: 14, fontWeight: "700" },
+  selectText: { color: COLORS.primaryInk, fontSize: 14, fontWeight: "700" },
 
   menu: {
     position: "absolute",
@@ -148,7 +150,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderRadius: 12,
     paddingVertical: 4,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.2,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
@@ -157,7 +159,7 @@ const styles = StyleSheet.create({
   },
   menuItem: { paddingVertical: 10, paddingHorizontal: 14 },
   menuText: { color: COLORS.text, fontSize: 14, fontWeight: "600" },
-  menuActive: { color: COLORS.primary, fontWeight: "800" },
+  menuActive: { color: COLORS.primaryInk, fontWeight: "800" },
 
   panel: {
     flexDirection: "row",
@@ -177,9 +179,9 @@ const styles = StyleSheet.create({
   units: { color: COLORS.text, fontSize: 24, fontWeight: "800" },
   usedLabel: { color: COLORS.textDim, fontSize: 12.5, marginTop: 2 },
 
-  divider: { width: 1, alignSelf: "stretch", backgroundColor: "#C3D9F5" },
+  divider: { width: 1, alignSelf: "stretch", backgroundColor: COLORS.border },
 
   bars: { flex: 1, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", height: MAX_BAR },
   bar: { width: 8, borderRadius: 4, backgroundColor: "#7FB2F0" },
   barSelected: { backgroundColor: COLORS.primaryDark },
-});
+}));

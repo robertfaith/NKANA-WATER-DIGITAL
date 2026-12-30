@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { ConsumptionBar } from "../../types/consumption.types";
 import { formatVolume } from "../../utils/formatVolume";
 import { niceCeil } from "../../utils/niceScale";
@@ -8,10 +8,10 @@ import { niceCeil } from "../../utils/niceScale";
 const Y_AXIS_WIDTH = 44;
 const LABEL_WIDTH = 40;
 const NORMAL = "#7FB2F0";
-const SELECTED = COLORS.primary;
+const useSelected = themed((COLORS) => COLORS.primaryInk);
 const OVER = "#F5A524";
-const OVER_SELECTED = "#D97706";
-const FUTURE = "#DCE8F7";
+const useOverSelected = themed((COLORS) => COLORS.orange);
+const useFuture = themed((COLORS) => COLORS.track);
 
 interface Props {
   bars: ConsumptionBar[];
@@ -24,6 +24,10 @@ interface Props {
 }
 
 export default function ConsumptionBarChart({ bars, goal, selectedIndex, onSelect, animateKey, height = 180 }: Props) {
+  const SELECTED = useSelected();
+  const OVER_SELECTED = useOverSelected();
+  const FUTURE = useFuture();
+  const styles = useStyles();
   const [plotWidth, setPlotWidth] = useState(0);
   const [progress] = useState(() => new Animated.Value(0));
 
@@ -130,13 +134,13 @@ export default function ConsumptionBarChart({ bars, goal, selectedIndex, onSelec
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   wrap: { flexDirection: "row" },
   yAxis: { width: Y_AXIS_WIDTH },
   tick: { position: "absolute", right: 8, color: COLORS.textFaint, fontSize: 10.5, fontWeight: "600" },
   plotCol: { flex: 1 },
   plot: { justifyContent: "flex-end" },
-  grid: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: "#CFE0F5" },
+  grid: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: COLORS.track },
   goalLine: {
     position: "absolute",
     left: 0,
@@ -144,7 +148,7 @@ const styles = StyleSheet.create({
     height: 0,
     borderTopWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: COLORS.green,
+    borderColor: COLORS.greenInk,
   },
   barsRow: { flexDirection: "row", alignItems: "flex-end" },
   barSlot: { flex: 1, alignItems: "center", justifyContent: "flex-end" },
@@ -159,5 +163,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
   },
-  xLabelSelected: { color: COLORS.primary, fontWeight: "800" },
-});
+  xLabelSelected: { color: COLORS.primaryInk, fontWeight: "800" },
+}));

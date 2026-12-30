@@ -4,7 +4,7 @@ import AppButton from "../../components/common/AppButton";
 import FormField from "../../components/services/FormField";
 import Notice from "../../components/services/Notice";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { confirmApplicantCode, requestApplicantCode } from "../../services/applicationsApi";
 import { formatPhone, isValidPhone, normalizePhone } from "../../utils/validation";
 
@@ -12,6 +12,7 @@ const WAIT_SECONDS = 60;
 
 /** People without an account prove their number first, so only they can follow the application. */
 export default function ConfirmPhone({ onBack, onConfirmed }: { onBack: () => void; onConfirmed: (token: string, phone: string) => Promise<void> }) {
+  const styles = useStyles();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -76,8 +77,8 @@ export default function ConfirmPhone({ onBack, onConfirmed }: { onBack: () => vo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: { backgroundColor: COLORS.card, borderRadius: 18, padding: 18, gap: 14 },
   heading: { color: COLORS.text, fontSize: 18, fontWeight: "800" },
   text: { color: COLORS.textDim, fontSize: 14, lineHeight: 20 },
-});
+}));

@@ -9,7 +9,7 @@ import { startWork, useComplaints } from "../../data/complaintsStore";
 import { clockStart, useSlaTargets } from "../../data/slaStore";
 import { useMyStaffId } from "../../hooks/useVisibleComplaints";
 import { photoUrl } from "../../services/api";
-import { directionsUrl } from "../../utils/geo";
+import { directionsPath } from "../../utils/geo";
 import { formatWaiting } from "../../utils/escalation";
 
 import bannerImage from "../../assets/slide45.jfif";
@@ -50,9 +50,9 @@ export default function FieldJobs() {
             <p className="mt-2 text-sm font-semibold text-[#263F51]">{[job.landmark, job.branch].filter(Boolean).join(", ")}</p>
             <div className="mt-5 grid grid-cols-2 gap-3">
               {job.gps && (
-                <a href={directionsUrl(job.gps)} target="_blank" rel="noreferrer" className={`gap-2 ${secondaryButton}`}>
+                <Link to={directionsPath(job.gps, job.landmark ?? job.reference)} className={`gap-2 ${secondaryButton}`}>
                   <IoNavigateOutline size={18} aria-hidden="true" /> Directions
-                </a>
+                </Link>
               )}
               {job.contactNumber && (
                 <a href={`tel:${job.contactNumber}`} className={`gap-2 ${secondaryButton}`}>

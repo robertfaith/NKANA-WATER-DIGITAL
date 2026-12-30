@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Image, Platform, StyleSheet, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed } from "../../constants/theme";
 import { getPhoto } from "../../services/myReports";
 
 /** A picture that only the signed-in customer may open. */
 export default function ReportPhoto({ reportId, photoId, label }: { reportId: string; photoId: string; label: string }) {
+  const styles = useStyles();
   const [source, setSource] = useState<{ uri: string; headers?: Record<string, string> } | null>(null);
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export default function ReportPhoto({ reportId, photoId, label }: { reportId: st
   return <View style={styles.box}>{source ? <Image source={source} style={styles.image} accessibilityLabel={label} /> : null}</View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   box: { width: 104, height: 84, borderRadius: 12, overflow: "hidden", backgroundColor: COLORS.infoBg },
   image: { width: "100%", height: "100%" },
-});
+}));

@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { DashboardData } from "../../types/dashboard.types";
 
 export default function AccountCard({ account }: { account: DashboardData["account"] }) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const active = account.status === "active";
 
   return (
@@ -11,7 +13,7 @@ export default function AccountCard({ account }: { account: DashboardData["accou
       {/* Top: icon, customer name, status */}
       <View style={styles.top}>
         <View style={styles.iconCircle}>
-          <Ionicons name="water" size={22} color={COLORS.primary} />
+          <Ionicons name="water" size={22} color={COLORS.primaryInk} />
         </View>
 
         <View style={styles.nameWrap}>
@@ -23,7 +25,7 @@ export default function AccountCard({ account }: { account: DashboardData["accou
 
         <View style={[styles.chip, { backgroundColor: active ? COLORS.successBg : COLORS.warningBg }]}>
           <View style={[styles.dot, { backgroundColor: active ? COLORS.green : COLORS.warning }]} />
-          <Text style={[styles.chipText, { color: active ? COLORS.green : COLORS.warning }]}>
+          <Text style={[styles.chipText, { color: active ? COLORS.greenInk : COLORS.warning }]}>
             {active ? "Active" : "Suspended"}
           </Text>
         </View>
@@ -51,12 +53,12 @@ export default function AccountCard({ account }: { account: DashboardData["accou
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 20,
     padding: 16,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -98,4 +100,4 @@ const styles = StyleSheet.create({
   divider: { width: 1, backgroundColor: COLORS.border },
   label: { color: COLORS.textFaint, fontSize: 10.5, fontWeight: "800", letterSpacing: 0.8 },
   value: { color: COLORS.text, fontSize: 15, fontWeight: "800", marginTop: 4 },
-});
+}));

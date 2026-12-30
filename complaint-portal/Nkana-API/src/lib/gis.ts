@@ -140,7 +140,6 @@ export async function accountAt(longitude: number, latitude: number): Promise<Gi
 export const layers = {
   properties: 'propertyshapefile_addresses',
   branches: 'Branch',
-  roads: 'roads',
 };
 export async function mapPicture(layer: keyof typeof layers, bbox: string, size: number): Promise<Buffer> {
   const response = await ask('wms', {

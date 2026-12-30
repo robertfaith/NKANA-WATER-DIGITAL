@@ -19,6 +19,8 @@ const env = z.object({
   PG_BIN_DIR: z.string().optional(),
   /** The company's map server, inside the office network. Empty switches it off. */
   GIS_URL: z.string().trim().regex(/^(https?:\/\/[^\s?#]+)?$/).transform((s) => s.replace(/\/+$/, '')).default('http://192.168.1.13:8888/geoserver/nkana_water'),
+  /** Finds the way by road (OSRM). See lib/directions.ts for the rules of the default one. */
+  ROUTING_URL: z.string().trim().url().transform((s) => s.replace(/\/+$/, '')).default('https://routing.openstreetmap.de/routed-car'),
   GIS_USER: z.string().optional(),
   GIS_PASSWORD: z.string().optional(),
   SMS_PROVIDER: z.enum(['none', 'africastalking']).default('none'),

@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import L from "leaflet";
 
+import { ESRI_MAX_ZOOM, esriCredit, esriPictures, esriRoads, hasEsriKey } from "../utils/esriTiles";
 import { getCopyright, GoogleRefusal, hasGoogleKey, openGoogleView, tileUrl, type GoogleView } from "../utils/googleTiles";
 
 export type MapView = "street" | GoogleView;
 
+/** Satellite pictures always need a key: the company's own from Google or from Esri. */
+export const hasSatellite = hasGoogleKey || hasEsriKey;
 export const mapViews: { id: MapView; label: string }[] = [
   { id: "street", label: "Street map" },
-  { id: "roads", label: "Google roads" },
+  ...(hasGoogleKey ? [{ id: "roads" as const, label: "Google roads" }] : []),
   { id: "satellite", label: "Satellite" },
   { id: "satelliteRoads", label: "Satellite with roads" },
 ];
@@ -17,7 +20,7 @@ const SAVED = "nkana_map_view";
 function firstView(): MapView {
   try {
     const saved = localStorage.getItem(SAVED);
-    if (hasGoogleKey && mapViews.some((view) => view.id === saved)) return saved as MapView;
+    if (hasSatellite && mapViews.some((view) => view.id === saved)) return saved as MapView;
   } catch {
     // The browser does not allow saving. The street map is fine.
   }
@@ -45,15 +48,17 @@ export function useBaseMap(map: L.Map | null) {
   useEffect(() => {
     if (!map) return;
     let active = true;
-    let layer: L.TileLayer | null = null;
+    const layers: L.TileLayer[] = [];
     let credit = "";
     let updateCredit: (() => void) | null = null;
 
     const add = (url: string, options: L.TileLayerOptions, offline: string) => {
-      layer = L.tileLayer(url, options)
-        .on("tileerror", () => active && setProblem(offline))
-        .on("tileload", () => active && setProblem(""))
-        .addTo(map);
+      layers.push(
+        L.tileLayer(url, options)
+          .on("tileerror", () => active && setProblem(offline))
+          .on("tileload", () => active && setProblem(""))
+          .addTo(map)
+      );
     };
 
     if (view === "street") {
@@ -62,6 +67,10 @@ export function useBaseMap(map: L.Map | null) {
         { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' },
         "The street map needs internet. The points are still correct."
       );
+    } else if (!hasGoogleKey) {
+      const offline = "Some satellite pictures could not be loaded. Check the internet and the ArcGIS key. The points are still correct.";
+      add(esriPictures, { maxZoom: 21, maxNativeZoom: ESRI_MAX_ZOOM, attribution: esriCredit }, offline);
+      if (view === "satelliteRoads") layers.push(L.tileLayer(esriRoads, { maxZoom: 21, tileSize: 512, zoomOffset: -1, zIndex: 2 }).addTo(map));
     } else {
       openGoogleView(view)
         .then((session) => {
@@ -92,7 +101,7 @@ export function useBaseMap(map: L.Map | null) {
 
     return () => {
       active = false;
-      layer?.remove();
+      layers.forEach((layer) => layer.remove());
       if (updateCredit) map.off("moveend", updateCredit);
       if (credit) map.attributionControl.removeAttribution(credit);
     };

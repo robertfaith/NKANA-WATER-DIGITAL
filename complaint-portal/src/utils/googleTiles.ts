@@ -1,4 +1,10 @@
-import type { LatLngBounds } from "leaflet";
+/** The flat map and the 3D map both have these. */
+interface Bounds {
+  getNorth(): number;
+  getSouth(): number;
+  getEast(): number;
+  getWest(): number;
+}
 
 /**
  * Google's official map pictures (Map Tiles API). They need the company's own key:
@@ -58,7 +64,7 @@ export const tileUrl = (session: string) =>
   `https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${encodeURIComponent(session)}&key=${encodeURIComponent(KEY)}`;
 
 /** Google requires the owners of the pictures on screen to be named on the map. */
-export async function getCopyright(session: string, bounds: LatLngBounds, zoom: number): Promise<string> {
+export async function getCopyright(session: string, bounds: Bounds, zoom: number): Promise<string> {
   const query = new URLSearchParams({
     session,
     key: KEY,
@@ -72,7 +78,3 @@ export async function getCopyright(session: string, bounds: LatLngBounds, zoom: 
   if (!response.ok) return "";
   return ((await response.json()) as { copyright?: string }).copyright ?? "";
 }
-
-/** Opens the same place in Google Maps itself. This is free and needs no key. */
-export const satelliteUrl = (latitude: number, longitude: number, zoom: number) =>
-  `https://www.google.com/maps/@?api=1&map_action=map&center=${latitude.toFixed(6)},${longitude.toFixed(6)}&zoom=${Math.min(21, Math.round(zoom))}&basemap=satellite`;

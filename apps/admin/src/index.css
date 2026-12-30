@@ -68,3 +68,45 @@ h3 {
     @apply cursor-pointer rounded font-semibold text-teal hover:text-[#066780] focus-visible:ring-2 focus-visible:ring-stream focus-visible:outline-none;
   }
 }
+
+/* ---------- Dark look: chosen in the portal settings or at the top of this site. Paper stays white ---------- */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --color-foam: #0b1729;
+    --color-ink: #e8f0f7;
+    --color-dim: #a3b6c6;
+    --color-line: #25405d;
+  }
+  html.dark :is(.panel, .bg-white, .input, .button-plain, .button-stop) { background-color: #122238; }
+  html.dark img.bg-white { background-color: #fff; }
+  html.dark .panel { box-shadow: 0 0 0 1px #1f3650, 0 10px 28px -14px rgb(0 0 0 / 0.6); }
+  html.dark :is(.input, .button-plain) { border-color: #38556f; }
+  html.dark .button-plain { color: #d3dfe9; }
+  html.dark .button-plain:hover { background-color: #1d3350; }
+  html.dark .button-stop { border-color: #7a3a40; color: #f3a29a; }
+  html.dark .button-stop:hover { background-color: #302634; }
+  html.dark .label { color: #d3dfe9; }
+  html.dark .input::placeholder { color: #93a8ba; }
+  html.dark :is(.link, .text-teal) { color: #75d8f0; }
+  html.dark .text-royal { color: #9ab8f4; }
+  html.dark .bg-\[\#fcf1dc\] { background-color: #464130; }
+  html.dark .bg-\[\#e3f0ff\] { background-color: #163660; }
+  html.dark .bg-\[\#ddf3f8\] { background-color: #19485d; }
+  html.dark .bg-\[\#ede8fb\] { background-color: #2b2660; }
+  html.dark .bg-\[\#e4f5ec\] { background-color: #1f4947; }
+  html.dark .bg-\[\#e8eef2\] { background-color: #20374f; }
+  html.dark .bg-\[\#fdeceb\] { background-color: #402833; }
+  html.dark .bg-\[\#f3f8fc\] { background-color: #182b45; }
+  html.dark .text-\[\#066780\] { color: #75d7f0; }
+  html.dark .text-\[\#8a5a00\] { color: #f0c575; }
+  html.dark .text-\[\#5a3aa8\] { color: #bbade0; }
+  html.dark .text-\[\#17724a\] { color: #80e5b9; }
+  html.dark .text-\[\#445763\] { color: #b7c8d6; }
+  html.dark .text-\[\#9b2c20\] { color: #f3a29a; }
+  html.dark .text-\[\#7f8e99\] { color: #93a8ba; }
+  html.dark .hover\:bg-\[\#f1f8fc\]:hover, html.dark .focus-visible\:bg-\[\#f1f8fc\]:focus-visible { background-color: #182c47; }
+  html.dark .group:hover .group-hover\:bg-\[\#e9f7fb\] { background-color: #19445a; }
+  html.dark .border-\[\#cfdee7\], html.dark .border-\[\#bfd8f3\] { border-color: #38556f; }
+  html.dark .from-\[\#bcdcea\] { --tw-gradient-from: #2b4663; --tw-gradient-via: #3f6788; --tw-gradient-to: #22405c; --tw-gradient-via-stops: var(--tw-gradient-position), #2b4663, #3f6788, #22405c; }
+}

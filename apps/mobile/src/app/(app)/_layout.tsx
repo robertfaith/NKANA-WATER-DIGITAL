@@ -1,15 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import SessionGate from "../../components/common/SessionGate";
-import { COLORS } from "../../constants/colors";
+import { useColors } from "../../constants/theme";
 
 export default function AppTabsLayout() {
+  const COLORS = useColors();
   return (
     <SessionGate>
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primary,
+        sceneStyle: { backgroundColor: COLORS.bg },
+        tabBarActiveTintColor: COLORS.primaryInk,
         tabBarInactiveTintColor: COLORS.textFaint,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
@@ -17,8 +19,8 @@ export default function AppTabsLayout() {
           paddingTop: 8,
           paddingBottom: 10,
           borderTopWidth: 1,
-          borderTopColor: "#DDE8F2",
-          backgroundColor: COLORS.white,
+          borderTopColor: COLORS.line,
+          backgroundColor: COLORS.card,
         },
         tabBarLabelStyle: {
           fontSize: 11,

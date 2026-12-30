@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { COLORS } from "../constants/colors";
+import { themed } from "../constants/theme";
 import { NotificationCategory, NotificationFilter } from "./notifications.types";
 
 export interface CategoryMeta {
@@ -10,43 +10,43 @@ export interface CategoryMeta {
   bg: string;
 }
 
-export const CATEGORY_META: Record<NotificationCategory, CategoryMeta> = {
+export const useCategoryMeta = themed((COLORS): Record<NotificationCategory, CategoryMeta> => ({
   billing: {
     label: "Bills and payments",
     description: "Bill reminders, payments and water credit",
     icon: "receipt",
-    color: COLORS.primary,
+    color: COLORS.primaryInk,
     bg: COLORS.infoBg,
   },
   supply: {
     label: "Supply and maintenance",
     description: "Outages and planned maintenance",
     icon: "construct",
-    color: "#B7791F",
-    bg: "#FFF3DB",
+    color: COLORS.warning,
+    bg: COLORS.amberBg,
   },
   alert: {
     label: "Usage alerts",
     description: "Possible leaks and unusual usage",
     icon: "alert-circle",
     color: COLORS.danger,
-    bg: "#FDECEC",
+    bg: COLORS.dangerBg,
   },
   request: {
     label: "Requests and complaints",
     description: "Updates on your complaints, leak reports and applications",
     icon: "chatbubble-ellipses",
-    color: "#7C3AED",
-    bg: "#EFE8FF",
+    color: COLORS.violet,
+    bg: COLORS.violetBg,
   },
   tip: {
     label: "Tips and news",
     description: "Water-saving advice and announcements",
     icon: "bulb",
-    color: COLORS.green,
-    bg: "#E8F7EE",
+    color: COLORS.greenInk,
+    bg: COLORS.successBg,
   },
-};
+}));
 
 export const CATEGORY_ORDER: NotificationCategory[] = ["billing", "supply", "alert", "request", "tip"];
 

@@ -1,14 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 import { Insight } from "../../utils/consumptionInsights";
 
-const TONES = {
-  good: { bg: "#E8F7EE", fg: "#14753A" },
-  warn: { bg: "#FFF3DB", fg: "#B7791F" },
-  info: { bg: "#E6F0FF", fg: COLORS.primaryDark },
-  danger: { bg: "#FDECEC", fg: COLORS.danger },
-} as const;
+const useTones = themed((COLORS) => ({
+  good: { bg: COLORS.successBg, fg: COLORS.greenText },
+  warn: { bg: COLORS.amberBg, fg: COLORS.warning },
+  info: { bg: COLORS.infoBg, fg: COLORS.primaryDark },
+  danger: { bg: COLORS.dangerBg, fg: COLORS.danger },
+} as const));
 
 interface Props {
   insight: Insight;
@@ -16,6 +16,9 @@ interface Props {
 }
 
 export default function InsightCard({ insight, onAction }: Props) {
+  const TONES = useTones();
+  const styles = useStyles();
+  const COLORS = useColors();
   const tone = TONES[insight.tone];
   return (
     <View style={[styles.card, { backgroundColor: tone.bg }]}>
@@ -40,7 +43,7 @@ export default function InsightCard({ insight, onAction }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   card: { flexDirection: "row", gap: 12, borderRadius: 18, padding: 14 },
   icon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   body: { flex: 1, gap: 4 },
@@ -58,4 +61,4 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   actionText: { fontSize: 13, fontWeight: "800" },
-});
+}));

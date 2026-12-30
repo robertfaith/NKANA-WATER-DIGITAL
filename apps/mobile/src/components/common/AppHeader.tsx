@@ -3,7 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COLORS } from "../../constants/colors";
+import { themed, useColors } from "../../constants/theme";
 
 interface Props {
   title: string;
@@ -15,6 +15,8 @@ interface Props {
 }
 
 export default function AppHeader({ title, subtitle, icon, right }: Props) {
+  const styles = useStyles();
+  const COLORS = useColors();
   const insets = useSafeAreaInsets();
 
   return (
@@ -52,12 +54,12 @@ export default function AppHeader({ title, subtitle, icon, right }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((COLORS) => StyleSheet.create({
   shadow: {
     backgroundColor: COLORS.primary,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.shadow,
     shadowOpacity: 0.3,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
@@ -91,4 +93,4 @@ const styles = StyleSheet.create({
   textWrap: { flex: 1 },
   title: { color: COLORS.white, fontSize: 24, fontWeight: "800", letterSpacing: 0.2 },
   subtitle: { color: "#D6E6FF", fontSize: 13.5, marginTop: 3 },
-});
+}));
