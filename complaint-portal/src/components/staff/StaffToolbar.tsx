@@ -13,7 +13,8 @@ interface StaffToolbarProps {
   onDepartmentChange: (value: DepartmentFilter) => void;
   status: ActiveFilter;
   onStatusChange: (value: ActiveFilter) => void;
-  onAdd: () => void;
+  /** Left out for people who may only look. */
+  onAdd?: () => void;
 }
 
 const selectClass =
@@ -78,6 +79,7 @@ function StaffToolbar({
           </select>
         </div>
 
+        {onAdd && (
         <button
           type="button"
           onClick={onAdd}
@@ -86,6 +88,7 @@ function StaffToolbar({
           <IoPersonAddOutline size={18} aria-hidden="true" />
           Add Staff Member
         </button>
+        )}
       </div>
     </div>
   );

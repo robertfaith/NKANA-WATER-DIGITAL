@@ -24,7 +24,8 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
   const hasLast = data.length > 1;
   const selectedIndex = period === "this" ? data.length - 1 : data.length - 2;
   const selected = data[selectedIndex];
-  const label = period === "this" ? "This Month" : "Last Month";
+  // The newest reading may be from an earlier month, so name the month itself
+  const label = selected?.month ?? "This Month";
 
   const units = selected?.units ?? 0;
   const pct = Math.round((units / Math.max(1, allowance)) * 100);
@@ -53,11 +54,11 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
           {open && (
             <View style={styles.menu}>
               <Pressable style={styles.menuItem} onPress={() => choose("this")}>
-                <Text style={[styles.menuText, period === "this" && styles.menuActive]}>This Month</Text>
+                <Text style={[styles.menuText, period === "this" && styles.menuActive]}>{data[data.length - 1]?.month ?? "This Month"}</Text>
               </Pressable>
               {hasLast && (
                 <Pressable style={styles.menuItem} onPress={() => choose("last")}>
-                  <Text style={[styles.menuText, period === "last" && styles.menuActive]}>Last Month</Text>
+                  <Text style={[styles.menuText, period === "last" && styles.menuActive]}>{data[data.length - 2].month}</Text>
                 </Pressable>
               )}
             </View>
@@ -107,7 +108,7 @@ export default function UsageCard({ data, allowance = 30 }: Props) {
           {/* Usage number */}
           <View style={styles.usage}>
             <Text style={styles.units}>{units} m³</Text>
-            <Text style={styles.usedLabel}>Used {label}</Text>
+            <Text style={styles.usedLabel}>Used in {selected.month}</Text>
           </View>
 
           <View style={styles.divider} />

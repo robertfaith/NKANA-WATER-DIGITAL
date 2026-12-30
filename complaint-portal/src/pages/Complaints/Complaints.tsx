@@ -7,13 +7,9 @@ import ComplaintStats from "../../components/complaints/ComplaintStats";
 import ComplaintsByCategory from "../../components/complaints/ComplaintsByCategory";
 import ComplaintsTable from "../../components/complaints/ComplaintsTable";
 
-import {
-  categoryShares,
-  complaintStats,
-  dateRanges,
-  statusFilters,
-} from "../../data/complaintsData";
-import { useComplaints } from "../../data/complaintsStore";
+import { dateRanges, statusFilters } from "../../data/complaintsData";
+import { useMyStaffId, useVisibleComplaints } from "../../hooks/useVisibleComplaints";
+import { buildCategoryShares, buildComplaintStats } from "../../utils/complaintStats";
 import type { DateRange, StatusFilter } from "../../types/complaints";
 
 import bannerImage from "../../assets/slide45.jfif";
@@ -21,7 +17,8 @@ import bannerImage from "../../assets/slide45.jfif";
 const complaintsPageLoadedAt = Date.now();
 
 function Complaints() {
-  const allComplaints = useComplaints();
+  const allComplaints = useVisibleComplaints();
+  const myStaffId = useMyStaffId();
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get("q") ?? "").trim().toLowerCase();
 
@@ -88,7 +85,7 @@ function Complaints() {
         image={bannerImage}
       />
 
-      <ComplaintStats stats={complaintStats} />
+      <ComplaintStats stats={buildComplaintStats(allComplaints, myStaffId, complaintsPageLoadedAt)} />
 
       <div className="space-y-4">
         <ComplaintFilters
@@ -109,7 +106,7 @@ function Complaints() {
         />
       </div>
 
-      <ComplaintsByCategory data={categoryShares} />
+      <ComplaintsByCategory data={buildCategoryShares(allComplaints)} />
     </div>
   );
 }

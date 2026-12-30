@@ -8,6 +8,8 @@ export interface AuthUser {
   userRole: UserRole;
   /** Id in the complaints staff list, for people who handle complaints. Used by "Assigned to Me". */
   staffRecordId?: string;
+  /** True after signing in with a temporary password. Nothing opens until it is changed. */
+  mustChangePassword?: boolean;
   /** Branch this person manages or works in. Branch managers only see their own branch. */
   branch?: string;
 }
@@ -19,8 +21,3 @@ export interface LoginCredentials {
 }
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
-
-/** What ProtectedRoute stores so the user returns to the page they asked for after signing in. */
-export interface RedirectState {
-  from?: { pathname: string; search?: string };
-}

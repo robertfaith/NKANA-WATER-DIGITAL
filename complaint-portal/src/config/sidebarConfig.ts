@@ -2,7 +2,6 @@ import type { IconType } from "react-icons";
 import {
   IoHomeOutline,
   IoAlbumsOutline,
-  IoAddCircleOutline,
   IoClipboardOutline,
   IoAlertCircleOutline,
   IoBusinessOutline,
@@ -12,6 +11,7 @@ import {
   IoShieldCheckmarkOutline,
   IoSettingsOutline,
   IoPersonOutline,
+  IoPodiumOutline,
   IoTimeOutline,
   IoCheckmarkCircleOutline,
   IoDocumentTextOutline,
@@ -19,6 +19,11 @@ import {
   IoWalletOutline,
   IoAnalyticsOutline,
   IoConstructOutline,
+  IoKeyOutline,
+  IoMapOutline,
+  IoMegaphoneOutline,
+  IoRibbonOutline,
+  IoWaterOutline,
 } from "react-icons/io5";
 
 export type UserRole =
@@ -54,8 +59,7 @@ export interface SidebarSection {
 
 /**
  * Returns the path of the menu item that best matches the current URL.
- * The longest match wins, so "/complaints/new" highlights "New Complaint"
- * only, not "All Complaints" as well.
+ * The longest match wins, so a page nested under another highlights only itself.
  */
 export function findActivePath(
   sections: SidebarSection[],
@@ -82,6 +86,9 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       items: [
         { label: "Dashboard", path: "/dashboard", icon: IoHomeOutline },
         { label: "All Complaints", path: "/complaints", icon: IoAlbumsOutline },
+        { label: "Complaints by Branch", path: "/branch-ranking", icon: IoPodiumOutline },
+        { label: "Overdue Complaints", path: "/overdue-complaints", icon: IoAlertCircleOutline },
+        { label: "Leak Map", path: "/leak-map", icon: IoMapOutline },
       ],
     },
     {
@@ -91,6 +98,10 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
         { label: "Staff Management", path: "/staff", icon: IoPeopleOutline },
         { label: "Roles & Permissions", path: "/roles", icon: IoShieldCheckmarkOutline },
         { label: "Reports & Analytics", path: "/reports", icon: IoStatsChartOutline },
+        { label: "Regulator Report", path: "/regulator-report", icon: IoRibbonOutline },
+        { label: "Outage Notices", path: "/outages", icon: IoMegaphoneOutline },
+        { label: "Water Applications", path: "/applications", icon: IoWaterOutline },
+        { label: "App Access Requests", path: "/access-requests", icon: IoKeyOutline },
       ],
     },
     {
@@ -111,15 +122,19 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       items: [
         { label: "Dashboard", path: "/dashboard", icon: IoHomeOutline },
         { label: "All Complaints", path: "/complaints", icon: IoAlbumsOutline },
-        { label: "New Complaint", path: "/complaints/new", icon: IoAddCircleOutline },
+        { label: "Leak Map", path: "/leak-map", icon: IoMapOutline },
       ],
     },
     {
       title: "CUSTOMER SUPPORT",
       items: [
         { label: "Unassigned Complaints", path: "/unassigned-complaints", icon: IoClipboardOutline },
+        { label: "Assigned to Me", path: "/assigned-to-me", icon: IoPersonOutline },
+        { label: "Explain Delays", path: "/explain-delays", icon: IoTimeOutline },
         { label: "Customer Search", path: "/customers", icon: IoSearchOutline },
         { label: "Customer History", path: "/customer-history", icon: IoDocumentTextOutline },
+        { label: "Water Applications", path: "/applications", icon: IoWaterOutline },
+        { label: "App Access Requests", path: "/access-requests", icon: IoKeyOutline },
       ],
     },
     {
@@ -137,6 +152,8 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       items: [
         { label: "Dashboard", path: "/dashboard", icon: IoHomeOutline },
         { label: "Department Complaints", path: "/department-complaints", icon: IoAlbumsOutline },
+        { label: "Complaints by Branch", path: "/branch-ranking", icon: IoPodiumOutline },
+        { label: "Leak Map", path: "/leak-map", icon: IoMapOutline },
       ],
     },
     {
@@ -153,12 +170,16 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
         { label: "Pending Review", path: "/pending-review", icon: IoTimeOutline },
         { label: "Overdue Complaints", path: "/overdue-complaints", icon: IoAlertCircleOutline },
         { label: "Resolution Approvals", path: "/resolution-approvals", icon: IoCheckmarkCircleOutline },
+        { label: "Explain Delays", path: "/explain-delays", icon: IoTimeOutline },
       ],
     },
     {
       title: "REPORTS",
       items: [
         { label: "Department Reports", path: "/department-reports", icon: IoStatsChartOutline },
+        { label: "Outage Notices", path: "/outages", icon: IoMegaphoneOutline },
+        { label: "Water Applications", path: "/applications", icon: IoWaterOutline },
+        { label: "App Access Requests", path: "/access-requests", icon: IoKeyOutline },
       ],
     },
   ],
@@ -169,6 +190,7 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       items: [
         { label: "Dashboard", path: "/dashboard", icon: IoHomeOutline },
         { label: "Branch Complaints", path: "/complaints", icon: IoAlbumsOutline },
+        { label: "Leak Map", path: "/leak-map", icon: IoMapOutline },
       ],
     },
     {
@@ -191,6 +213,10 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       title: "REPORTS",
       items: [
         { label: "Branch Reports", path: "/reports", icon: IoStatsChartOutline },
+        { label: "Regulator Report", path: "/regulator-report", icon: IoRibbonOutline },
+        { label: "Outage Notices", path: "/outages", icon: IoMegaphoneOutline },
+        { label: "Water Applications", path: "/applications", icon: IoWaterOutline },
+        { label: "App Access Requests", path: "/access-requests", icon: IoKeyOutline },
       ],
     },
     {
@@ -207,7 +233,10 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       title: "MAIN MENU",
       items: [
         { label: "Dashboard", path: "/dashboard", icon: IoHomeOutline },
+        { label: "My Jobs", path: "/my-jobs", icon: IoConstructOutline },
         { label: "Assigned to Me", path: "/assigned-to-me", icon: IoClipboardOutline },
+        { label: "Explain Delays", path: "/explain-delays", icon: IoTimeOutline },
+        { label: "Leak Map", path: "/leak-map", icon: IoMapOutline },
       ],
     },
     {
@@ -245,6 +274,7 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       title: "INVESTIGATIONS",
       items: [
         { label: "Assigned to Me", path: "/assigned-to-me", icon: IoClipboardOutline },
+        { label: "Explain Delays", path: "/explain-delays", icon: IoTimeOutline },
         { label: "Payment Disputes", path: "/payment-disputes", icon: IoWalletOutline },
         { label: "Meter Billing Issues", path: "/meter-billing-issues", icon: IoSearchOutline },
         { label: "Account Verification", path: "/account-verification", icon: IoShieldCheckmarkOutline },
@@ -270,8 +300,14 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       title: "MONITORING",
       items: [
         { label: "All Complaints", path: "/complaints", icon: IoAlbumsOutline },
+        { label: "Complaints by Branch", path: "/branch-ranking", icon: IoPodiumOutline },
+        { label: "Leak Map", path: "/leak-map", icon: IoMapOutline },
+        { label: "Overdue Complaints", path: "/overdue-complaints", icon: IoAlertCircleOutline },
         { label: "Department Performance", path: "/department-performance", icon: IoBusinessOutline },
         { label: "SLA Performance", path: "/sla-performance", icon: IoTimeOutline },
+        { label: "Priorities & SLA", path: "/sla", icon: IoSettingsOutline },
+        { label: "Outage Notices", path: "/outages", icon: IoMegaphoneOutline },
+        { label: "Water Applications", path: "/applications", icon: IoWaterOutline },
       ],
     },
     {
@@ -279,6 +315,8 @@ export const sidebarConfig: Record<UserRole, SidebarSection[]> = {
       items: [
         { label: "Complaint Trends", path: "/complaint-trends", icon: IoAnalyticsOutline },
         { label: "Management Reports", path: "/management-reports", icon: IoStatsChartOutline },
+        { label: "Regulator Report", path: "/regulator-report", icon: IoRibbonOutline },
+        { label: "Audit Logs", path: "/audit-logs", icon: IoDocumentTextOutline },
       ],
     },
     {

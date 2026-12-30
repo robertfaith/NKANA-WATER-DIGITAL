@@ -3,6 +3,8 @@ import { IoCheckmarkCircleOutline } from "react-icons/io5";
 
 import PageBanner from "../../components/layout/PageBanner";
 import ConfirmDeactivateDialog from "../../components/staff/ConfirmDeactivateDialog";
+import LoginDialog from "../../components/staff/LoginDialog";
+import RoleDialog from "../../components/staff/RoleDialog";
 import StaffFormDialog from "../../components/staff/StaffFormDialog";
 import StaffSummary from "../../components/staff/StaffSummary";
 import StaffTable from "../../components/staff/StaffTable";
@@ -15,10 +17,14 @@ import { useComplaints } from "../../data/complaintsStore";
 import {
   addStaff,
   setStaffActive,
+  setStaffRole,
   updateStaff,
   useStaff,
   type StaffInput,
 } from "../../data/staffStore";
+import { roleLabels } from "../../config/sidebarConfig";
+import { staffManagers } from "../../config/approvers";
+import { useAuth } from "../../context/AuthContext";
 import type { Staff } from "../../types/complaints";
 
 import bannerImage from "../../assets/slide45.jfif";
@@ -26,10 +32,15 @@ import bannerImage from "../../assets/slide45.jfif";
 type DialogState =
   | { type: "add" }
   | { type: "edit"; member: Staff }
+  | { type: "login"; member: Staff }
+  | { type: "role"; member: Staff }
   | { type: "deactivate"; member: Staff }
   | null;
 
 function StaffManagement() {
+  const { user } = useAuth();
+  const isAdmin = user?.userRole === "SYSTEM_ADMIN";
+  const canManage = user !== null && staffManagers.includes(user.userRole);
   const members = useStaff();
   const complaints = useComplaints();
 
@@ -79,13 +90,13 @@ function StaffManagement() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [members, search, department, status]);
 
-  const handleSave = (input: StaffInput) => {
+  const handleSave = async (input: StaffInput) => {
     if (dialog?.type === "edit") {
-      updateStaff(dialog.member.id, input);
+      if (!(await updateStaff(dialog.member.id, input))) return;
       setNotice(`Saved changes to ${input.name}.`);
     } else {
-      addStaff(input);
-      setNotice(`Added ${input.name}.`);
+      if (!(await addStaff(input))) return;
+      setNotice(`Added ${input.name}. ${isAdmin ? "Next, change their role if needed and create a login." : "A system administrator can create their login."}`);
     }
     setDialog(null);
   };
@@ -113,7 +124,7 @@ function StaffManagement() {
           onDepartmentChange={setDepartment}
           status={status}
           onStatusChange={setStatus}
-          onAdd={() => setDialog({ type: "add" })}
+          onAdd={canManage ? () => setDialog({ type: "add" }) : undefined}
         />
 
         <div role="status" aria-live="polite">
@@ -127,18 +138,17 @@ function StaffManagement() {
 
         <StaffTable
           members={visible}
+          canManage={canManage}
+          myId={user?.staffRecordId ?? ""}
+          onLogin={isAdmin ? (member) => setDialog({ type: "login", member }) : undefined}
+          onRole={isAdmin ? (member) => setDialog({ type: "role", member }) : undefined}
           workload={workload}
           onEdit={(member) => setDialog({ type: "edit", member })}
           onDeactivate={(member) => setDialog({ type: "deactivate", member })}
-          onActivate={(member) => {
-            setStaffActive(member.id, true);
-            setNotice(`Reactivated ${member.name}.`);
+          onActivate={async (member) => {
+            if (await setStaffActive(member.id, true)) setNotice(`Reactivated ${member.name}.`);
           }}
         />
-
-        <p className="text-xs text-[#6F7F8A]">
-          Staff changes are kept in memory for now and reset when the page is refreshed.
-        </p>
       </div>
 
       {(dialog?.type === "add" || dialog?.type === "edit") && (
@@ -153,13 +163,29 @@ function StaffManagement() {
         />
       )}
 
+      {dialog?.type === "login" && <LoginDialog member={dialog.member} onClose={() => setDialog(null)} />}
+
+      {dialog?.type === "role" && (
+        <RoleDialog
+          member={dialog.member}
+          onSave={async (role, branch) => {
+            const saved = await setStaffRole(dialog.member.id, role, branch);
+            if (saved) {
+              setNotice(`${dialog.member.name} is now ${roleLabels[role]}${branch ? `, ${branch}` : ""}.`);
+              setDialog(null);
+            }
+            return saved;
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
       {dialog?.type === "deactivate" && (
         <ConfirmDeactivateDialog
           member={dialog.member}
           activeComplaints={workload[dialog.member.id] ?? 0}
-          onConfirm={() => {
-            setStaffActive(dialog.member.id, false);
-            setNotice(`Deactivated ${dialog.member.name}.`);
+          onConfirm={async () => {
+            if (await setStaffActive(dialog.member.id, false)) setNotice(`Deactivated ${dialog.member.name}.`);
             setDialog(null);
           }}
           onClose={() => setDialog(null)}

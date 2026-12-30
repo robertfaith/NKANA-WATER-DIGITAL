@@ -4,7 +4,8 @@ import { mockBills } from "../data/mockBills";
 import { mockCustomer } from "../data/mockCustomer";
 import { mockPayments } from "../data/mockPayments";
 import { Bill, Customer, PaymentRecord } from "../types/services.types";
-import { api } from "./api";
+import { ApiError, api } from "./api";
+import { smallStorage } from "./smallStorage";
 import { onSessionEnd } from "./session";
 
 interface State {
@@ -24,6 +25,8 @@ const set = (patch: Partial<State>) => {
   listeners.forEach((l) => l());
 };
 
+const CACHE_KEY = "nkana_last_profile";
+
 async function fetchAll() {
   // Development-only opt-in. Never true in production builds (see constants/config.ts).
   if (USE_MOCK_DATA) return { customer: { ...mockCustomer }, bills: mockBills, payments: mockPayments };
@@ -33,6 +36,7 @@ async function fetchAll() {
     api.get<Bill[]>("/account/bills"),
     api.get<PaymentRecord[]>("/account/transactions"),
   ]);
+  await smallStorage.write(CACHE_KEY, customer);
   return { customer, bills, payments };
 }
 
@@ -51,6 +55,12 @@ export const customerStore = {
     try {
       set({ ...(await fetchAll()), status: "ready" });
     } catch (e) {
+      // Without a network the profile from last time is enough to write a report
+      const last = e instanceof ApiError && e.status === 0 ? await smallStorage.read<Customer>(CACHE_KEY) : null;
+      if (last) {
+        set({ customer: last, bills: [], payments: [], status: "ready" });
+        return;
+      }
       set({ status: "error", error: e instanceof Error ? e.message : "Could not load your account." });
     }
   },
@@ -75,7 +85,10 @@ export const customerStore = {
   },
 };
 
-onSessionEnd(() => customerStore.reset());
+onSessionEnd(() => {
+  customerStore.reset();
+  void smallStorage.remove(CACHE_KEY);
+});
 
 const subscribe = customerStore.subscribe;
 export const useCustomerStatus = () => useSyncExternalStore(subscribe, () => state.status, () => state.status);

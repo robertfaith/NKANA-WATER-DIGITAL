@@ -12,13 +12,12 @@ import StatCard from "../components/consumption/StatCard";
 import TipsCard from "../components/consumption/TipsCard";
 import ServiceScreenLayout from "../components/services/ServiceScreenLayout";
 import { COLORS } from "../constants/colors";
-import { MAX_OFFSET_BACK } from "../constants/consumption";
+import { AVAILABLE_PERIODS, MAX_OFFSET_BACK } from "../constants/consumption";
 import { getConsumption } from "../services/consumptionService";
 import { useCustomerStore } from "../services/customerStore";
 import { ConsumptionSummary, Period } from "../types/consumption.types";
 import { round2 } from "../utils/billing";
 import { buildInsights, compare, pickTips } from "../utils/consumptionInsights";
-import { formatCurrency } from "../utils/formatCurrency";
 import { formatVolume } from "../utils/formatVolume";
 
 export default function ConsumptionScreen() {
@@ -26,7 +25,7 @@ export default function ConsumptionScreen() {
   const { customer } = useCustomerStore();
   const prepaid = customer.accountType === "prepaid";
 
-  const [period, setPeriod] = useState<Period>("week");
+  const [period, setPeriod] = useState<Period>(AVAILABLE_PERIODS[0]);
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<ConsumptionSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -91,13 +90,24 @@ export default function ConsumptionScreen() {
   }
 
   /* --------------------------------- readout --------------------------------- */
-  const sel = selected !== null ? data.bars[selected] : null;
+  // Tapping a month opens that month. Tapping a day or an hour only shows its amount.
+  const monthly = data.period === "month";
+  const lastBar = data.bars.length - 1;
+  const highlighted = monthly ? lastBar + data.offset : selected;
+  const onSelect = (index: number | null) => {
+    if (!monthly) setSelected(index);
+    else if (index !== null) setOffset(index - lastBar);
+  };
+
+  const sel = !monthly && selected !== null ? data.bars[selected] : null;
   const bigValue = formatVolume(sel ? sel.litres : data.totalLitres);
   const caption = sel
     ? sel.fullLabel
-    : data.period === "day" && data.offset === 0
-      ? "Used so far today"
-      : `Total used · ${data.rangeLabel}`;
+    : monthly
+      ? `Used in ${data.rangeLabel}`
+      : data.period === "day" && data.offset === 0
+        ? "Used so far today"
+        : `Total used in ${data.rangeLabel}`;
   const cmp = compare(data);
   const lessThanBefore = cmp ? cmp.pct < 0 : false;
   const estimatedCharge = round2((data.totalLitres / 1000) * customer.tariffPerM3);
@@ -149,18 +159,18 @@ export default function ConsumptionScreen() {
         <ConsumptionBarChart
           bars={data.bars}
           goal={data.chartGoalLitres}
-          selectedIndex={selected}
-          onSelect={setSelected}
-          animateKey={`${data.period}-${data.offset}`}
+          selectedIndex={highlighted}
+          onSelect={onSelect}
+          animateKey={monthly ? "month" : `${data.period}-${data.offset}`}
         />
 
         <View style={styles.legend}>
           <Legend color="#7FB2F0" label="Usage" />
-          {data.chartGoalLitres !== null ? <Legend color="#F5A524" label="Over daily goal" /> : null}
+          {data.chartGoalLitres !== null ? <Legend color="#F5A524" label={monthly ? "Over monthly goal" : "Over daily goal"} /> : null}
           {data.chartGoalLitres !== null ? <Legend color={COLORS.green} label="Goal" dashed /> : null}
         </View>
 
-        <Text style={styles.hint}>Tap a bar to see its exact usage.</Text>
+        <Text style={styles.hint}>{monthly ? "Tap a month to see its usage." : "Tap a bar to see its exact usage."}</Text>
       </View>
 
       {/* Stats */}
@@ -193,9 +203,9 @@ export default function ConsumptionScreen() {
             icon="cash-outline"
             color={COLORS.green}
             bg="#E8F7EE"
-            value={formatCurrency(estimatedCharge)}
+            value={estimatedCharge.toFixed(2)}
             label="Est. charge"
-            sub="Estimate"
+            sub="In Kwacha"
           />
         )}
       </View>
@@ -215,7 +225,9 @@ export default function ConsumptionScreen() {
       <TipsCard tips={tips} />
 
       <Text style={styles.footnote}>
-        Usage is based on the readings recorded for your meter.
+        {monthly
+          ? "Your meter is read once a month, so your usage is updated once a month."
+          : "Usage is based on the readings recorded for your meter."}
       </Text>
     </ServiceScreenLayout>
   );

@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { USE_MOCK_DATA } from "../constants/config";
+import { mockCustomer } from "../data/mockCustomer";
 import { ApiError, api, clearToken, getToken, onUnauthorized, saveToken } from "./api";
+import { smallStorage } from "./smallStorage";
 
 export interface SessionUser {
   userId: string;
@@ -18,6 +21,7 @@ interface SessionState {
 }
 
 let state: SessionState = { status: "restoring", user: null, message: null };
+const CACHE_KEY = "nkana_last_user";
 let started = false;
 let validating: Promise<void> | null = null;
 
@@ -38,6 +42,7 @@ export function onSessionEnd(handler: () => void): () => void {
 
 async function endSession(message: string | null) {
   await clearToken();
+  await smallStorage.remove(CACHE_KEY);
   endHandlers.forEach((h) => h());
   set({ status: "unauthenticated", user: null, message });
 }
@@ -59,8 +64,24 @@ async function validate(): Promise<void> {
     set({ status: "unauthenticated", user: null, message: null });
     return;
   }
+  // Development-only opt-in: sample data and no server. The login screen still comes first.
+  if (USE_MOCK_DATA) {
+    set({
+      status: "authenticated",
+      user: {
+        userId: "mock",
+        phone: mockCustomer.phone,
+        accountNumber: mockCustomer.accountNumber,
+        customerName: mockCustomer.fullName,
+        role: mockCustomer.role,
+      },
+      message: null,
+    });
+    return;
+  }
   try {
     const me = await api.get<SessionUser>("/auth/me");
+    await smallStorage.write(CACHE_KEY, me);
     set({ status: "authenticated", user: me, message: null });
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) {
@@ -68,6 +89,13 @@ async function validate(): Promise<void> {
     } else if (e instanceof ApiError && e.status === 403) {
       await endSession("Your access to this account is not active.");
     } else {
+      // No network: someone already signed in can still open the app and write a report.
+      // The server checks the session again before it accepts anything.
+      const last = await smallStorage.read<SessionUser>(CACHE_KEY);
+      if (last && e instanceof ApiError && e.status === 0) {
+        set({ status: "authenticated", user: last, message: null });
+        return;
+      }
       set({
         status: "unreachable",
         user: null,
@@ -117,6 +145,8 @@ export const sessionStore = {
   },
 
   async signOut() {
+    // Tell the server first, but never keep someone signed in because the network is down
+    if (!USE_MOCK_DATA) await api.post("/auth/logout").catch(() => undefined);
     await endSession(null);
   },
 };

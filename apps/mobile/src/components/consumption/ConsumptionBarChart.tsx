@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../../constants/colors";
 import { ConsumptionBar } from "../../types/consumption.types";
@@ -25,7 +25,7 @@ interface Props {
 
 export default function ConsumptionBarChart({ bars, goal, selectedIndex, onSelect, animateKey, height = 180 }: Props) {
   const [plotWidth, setPlotWidth] = useState(0);
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     progress.setValue(0);

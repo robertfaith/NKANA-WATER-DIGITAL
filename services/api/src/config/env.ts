@@ -13,4 +13,6 @@ export const env = {
   jwtSecret: required("JWT_SECRET"),
   otpSecret: required("OTP_SECRET"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
+  customerJwtIssuer: process.env.CUSTOMER_JWT_ISSUER ?? "nkana-api",
+  customerJwtAudience: process.env.CUSTOMER_JWT_AUDIENCE ?? "nkana-customer-app",
 };

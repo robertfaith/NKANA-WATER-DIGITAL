@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider   = "prisma-client-js"
+  engineType = "client"
 }
 
 datasource db {
@@ -29,6 +30,15 @@ model Employee {
   active       Boolean   @default(true)
   sessions     Session[]
   createdAt    DateTime  @default(now())
+  department   String?
+  jobTitle     String?
+  phone        String?
+  /// True while the password is one that an administrator made.
+  mustChangePassword Boolean   @default(false)
+  temporaryUntil     DateTime?
+
+  complaints    Complaint[]
+  notifications StaffNotification[]
 }
 
 model Session {
@@ -45,4 +55,303 @@ model AuditLog {
   ip         String?
   detail     String?
   createdAt  DateTime @default(now())
+}
+
+/// An account at Nkana Water: the property and meter, not one person.
+model Customer {
+  id            String   @id @default(uuid())
+  accountNumber String   @unique
+  meterNumber   String?  @unique
+  name          String
+  email         String   @default("")
+  address       String   @default("")
+  branch        String
+  balance       Decimal  @default(0) @db.Decimal(12, 2)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  /// When the details last came from the company's GIS. Empty for sample customers.
+  gisCheckedAt  DateTime?
+
+  access        CustomerAccess[]
+  complaints    Complaint[]
+  notifications CustomerNotification[]
+  applications  Application[]
+}
+
+/// Who may open an account in the mobile app. Staff approve new numbers and tenants.
+model CustomerAccess {
+  id         String    @id @default(uuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id])
+  phone      String
+  /// owner or tenant
+  role       String
+  /// pending, active or revoked
+  status     String    @default("pending")
+  createdAt  DateTime  @default(now())
+  decidedAt  DateTime?
+  decidedBy  String?
+
+  sessions CustomerSession[]
+
+  @@unique([customerId, phone])
+  @@index([status])
+}
+
+model CustomerSession {
+  tokenHash String         @id
+  accessId  String
+  access    CustomerAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model OneTimeCode {
+  id         String    @id @default(uuid())
+  customerId String
+  phone      String
+  purpose    String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([customerId, createdAt])
+}
+
+model Complaint {
+  id          Int      @id @default(autoincrement())
+  /// COMPLAINT, LEAK or SEWER
+  kind        String   @default("COMPLAINT")
+  category    String
+  topic       String?
+  subject     String
+  description String
+  status      String   @default("Open")
+  priority    String   @default("Medium")
+  branch      String
+  receivedAt  DateTime @default(now())
+
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  contactNumber String?
+  landmark      String?
+  latitude      Float?
+  longitude     Float?
+  accuracy      Float?
+  overflowing   Boolean   @default(false)
+  /// Sent by the phone, so a report that is sent twice is only saved once.
+  clientKey     String?   @unique
+
+  assignedToId String?
+  assignedTo   Employee? @relation(fields: [assignedToId], references: [id])
+
+  submissionNote String?
+  submittedAt    DateTime?
+  submittedById  String?
+  submittedBy    String?
+  materials      String?
+
+  resolvedAt      DateTime?
+  reopenedAt      DateTime?
+  reopenedCount   Int       @default(0)
+  confirmedAt     DateTime?
+  /// 0 on time, 1 supervisor told, 2 management told
+  escalationLevel Int       @default(0)
+
+  parentId   Int?
+  parent     Complaint?  @relation("Duplicates", fields: [parentId], references: [id])
+  duplicates Complaint[] @relation("Duplicates")
+
+  events ComplaintEvent[]
+  photos ComplaintPhoto[]
+  delays DelayReason[]
+
+  @@index([status])
+  @@index([receivedAt])
+  @@index([customerId])
+  @@index([assignedToId])
+  @@index([parentId])
+}
+
+/// The history of a complaint. The database refuses to change or delete these rows.
+model ComplaintEvent {
+  id          String    @id @default(uuid())
+  complaintId Int
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  at          DateTime  @default(now())
+  title       String
+  note        String?
+  actor       String
+  actorId     String?
+  /// What the customer sees in the app. Empty when it is for staff only.
+  publicText  String?
+
+  @@index([complaintId])
+}
+
+model ComplaintPhoto {
+  id          String    @id @default(uuid())
+  complaintId Int
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  /// REPORT, BEFORE or AFTER
+  stage       String
+  file        String
+  createdAt   DateTime  @default(now())
+
+  @@index([complaintId])
+}
+
+model DelayReason {
+  id            String    @id @default(uuid())
+  complaintId   Int
+  complaint     Complaint @relation(fields: [complaintId], references: [id])
+  category      String
+  explanation   String
+  /// YYYY-MM-DD
+  newDate       String
+  at            DateTime  @default(now())
+  by            String
+  byStaffId     String
+  accepted      Boolean?
+  reviewComment String?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+
+  @@index([complaintId])
+}
+
+model StaffNotification {
+  id         String   @id @default(uuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type       String
+  title      String
+  message    String
+  link       String?
+  read       Boolean  @default(false)
+  at         DateTime @default(now())
+
+  @@index([employeeId, at])
+}
+
+model CustomerNotification {
+  id         String   @id @default(uuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  category   String
+  title      String
+  body       String
+  route      String?
+  read       Boolean  @default(false)
+  hidden     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([customerId, createdAt])
+}
+
+/// A planned or sudden interruption. No branch means every branch.
+model Outage {
+  id          String    @id @default(uuid())
+  title       String
+  area        String
+  branch      String?
+  reason      String
+  startsAt    DateTime
+  endsAt      DateTime
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  cancelledAt DateTime?
+
+  @@index([endsAt])
+}
+
+/// Every text message, whether or not it could be sent.
+model SmsMessage {
+  id        String    @id @default(uuid())
+  to        String
+  body      String
+  /// queued, sent, failed or not_configured
+  status    String    @default("queued")
+  attempts  Int       @default(0)
+  error     String?
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  @@index([status])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Someone applying for a connection. They may not be a customer yet.
+model Application {
+  id          Int      @id @default(autoincrement())
+  type        String
+  fullName    String
+  nrc         String
+  phone       String
+  email       String   @default("")
+  address     String
+  /// As the applicant typed it. Staff must check it.
+  accountNumber String?
+  /// Received, Being checked, Documents needed, Site visit, Approved, Completed or Declined
+  status      String   @default("Received")
+  /// Empty until staff choose it, because a new applicant has no branch
+  branch      String?
+  /// YYYY-MM-DD
+  visitDate   String?
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  /// The number that was confirmed with a code. Only this person can follow the application.
+  verifiedPhone String
+  accessId      String?
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  clientKey     String?   @unique
+
+  events    ApplicationEvent[]
+  documents ApplicationDocument[]
+
+  @@index([status])
+  @@index([verifiedPhone])
+  @@index([accessId])
+}
+
+/// The history of an application. The database refuses to change or delete these rows.
+model ApplicationEvent {
+  id            String      @id @default(uuid())
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id])
+  at            DateTime    @default(now())
+  title         String
+  note          String?
+  actor         String
+  actorId       String?
+  /// What the applicant sees. Empty when it is for staff only.
+  publicText    String?
+
+  @@index([applicationId])
+}
+
+model ApplicationDocument {
+  id            String      @id @default(uuid())
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id])
+  name          String
+  file          String
+  createdAt     DateTime    @default(now())
+
+  @@index([applicationId])
+}
+
+/// Someone without an account who confirmed their phone number, so they can apply and follow it.
+model ApplicantSession {
+  tokenHash String   @id
+  phone     String
+  expiresAt DateTime
 }

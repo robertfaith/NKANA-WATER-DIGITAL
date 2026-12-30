@@ -1,6 +1,5 @@
-import { Ionicons } from "@expo/vector-icons";
+import { ImageSourcePropType } from "react-native";
 import { PaymentMethod } from "../types/services.types";
-import { COLORS } from "./colors";
 
 export const COMPLAINT_CATEGORIES = [
   "Billing and payments",
@@ -22,6 +21,15 @@ export const LEAK_TYPES = [
   "Other",
 ] as const;
 
+export const SEWER_PROBLEM_TYPES = [
+  "Blocked sewer line",
+  "Sewage overflowing from a manhole",
+  "Burst or broken sewer pipe",
+  "Broken or missing manhole cover",
+  "Bad smell from the sewer",
+  "Other",
+] as const;
+
 export const APPLICATION_TYPES = [
   "New water connection",
   "Sewer connection",
@@ -38,10 +46,8 @@ export interface PaymentMethodOption {
   id: PaymentMethod;
   label: string;
   description: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-  bg: string;
-  /** First two digits of numbers on this network (after the leading 0). */
+  logo: ImageSourcePropType;
+  /** First two digits of numbers on this network (after the leading 0). Only mobile money has them. */
   prefixes?: string[];
 }
 
@@ -50,26 +56,27 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
     id: "mtn",
     label: "MTN Mobile Money",
     description: "Pay from your MTN wallet",
-    icon: "phone-portrait-outline",
-    color: "#8A6A00",
-    bg: "#FFF3C4",
-    prefixes: ["96", "76"],
+    logo: require("../../assets/payments/mtn.png"),
+    prefixes: ["96", "76", "56"],
   },
   {
     id: "airtel",
     label: "Airtel Money",
     description: "Pay from your Airtel wallet",
-    icon: "phone-portrait-outline",
-    color: "#B3001B",
-    bg: "#FFE3E6",
-    prefixes: ["97", "77"],
+    logo: require("../../assets/payments/airtel.png"),
+    prefixes: ["97", "77", "57"],
+  },
+  {
+    id: "zamtel",
+    label: "Zamtel Money",
+    description: "Pay from your Zamtel wallet",
+    logo: require("../../assets/payments/zamtel.png"),
+    prefixes: ["95", "75", "55"],
   },
   {
     id: "bank",
     label: "Bank payment",
     description: "Pay from your bank account",
-    icon: "business-outline",
-    color: COLORS.primary,
-    bg: COLORS.infoBg,
+    logo: require("../../assets/payments/bank.png"),
   },
 ];

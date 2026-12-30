@@ -5,6 +5,7 @@ export type NotificationRoute =
   | "/service/make-payment"
   | "/service/view-bills"
   | "/service/consumption"
+  | "/service/my-reports"
   | "/service/report-leak"
   | "/service/submit-complaint"
   | "/service/water-application"

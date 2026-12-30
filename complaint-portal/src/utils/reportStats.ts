@@ -27,10 +27,9 @@ export const priorities: ComplaintPriority[] = ["Critical", "High", "Medium", "L
 
 const time = (iso: string) => new Date(iso).getTime();
 
-/** When the complaint was resolved, taken from its history. */
+/** When the complaint was resolved. Empty again if the customer opened it again. */
 export function getResolvedAt(complaint: Complaint): number | undefined {
-  const entry = complaint.history.find((item) => item.title === "Marked as resolved");
-  return entry ? time(entry.at) : undefined;
+  return complaint.resolvedAt ? time(complaint.resolvedAt) : undefined;
 }
 
 /** Complaints received during the selected period. All figures are based on this group. */

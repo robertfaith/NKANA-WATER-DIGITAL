@@ -1,5 +1,11 @@
 import { Stack } from "expo-router";
+import OutboxSender from "../components/common/OutboxSender";
 
 export default function RootLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <>
+      <OutboxSender />
+      <Stack screenOptions={{ headerShown: false }} />
+    </>
+  );
 }

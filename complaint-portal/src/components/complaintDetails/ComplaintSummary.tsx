@@ -1,9 +1,18 @@
+import { useState } from "react";
+
+import { assigners } from "../../config/approvers";
+import { useAuth } from "../../context/AuthContext";
+import { setPriority } from "../../data/complaintsStore";
 import { staffById } from "../../data/complaintsData";
-import type { Complaint } from "../../types/complaints";
+import type { Complaint, ComplaintPriority } from "../../types/complaints";
+import { priorities } from "../../utils/reportStats";
 import { formatDate } from "../../utils/formatDate";
 import { PriorityBadge, StatusBadge } from "../complaints/Badges";
 
 function ComplaintSummary({ complaint }: { complaint: Complaint }) {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const canChange = user !== null && assigners.includes(user.userRole) && complaint.status !== "Resolved";
   const assignee = staffById(complaint.assignedToId);
 
   const details = [
@@ -23,12 +32,13 @@ function ComplaintSummary({ complaint }: { complaint: Complaint }) {
         <PriorityBadge priority={complaint.priority} />
       </div>
 
-      <p className="mt-4 text-base leading-7 text-[#263F51]">{complaint.description}</p>
+      <p className="mt-4 text-lg font-bold text-[#102F46]">{complaint.subject}</p>
+      <p className="mt-1 text-base leading-7 text-[#263F51]">{complaint.description}</p>
 
       <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-[#EEF2F5] pt-5 sm:grid-cols-2">
         {details.map(({ label, value }) => (
           <div key={label}>
-            <dt className="text-xs font-medium uppercase tracking-wide text-[#6F7F8A]">
+            <dt className="text-sm text-[#6F7F8A]">
               {label}
             </dt>
             <dd
@@ -41,6 +51,25 @@ function ComplaintSummary({ complaint }: { complaint: Complaint }) {
           </div>
         ))}
       </dl>
+
+      {canChange && (
+        <label className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#EEF2F5] pt-5 text-sm text-[#5F6F7B]">
+          Priority
+          <select
+            value={complaint.priority}
+            disabled={busy}
+            onChange={async (event) => {
+              setBusy(true);
+              await setPriority(complaint.id, event.target.value as ComplaintPriority);
+              setBusy(false);
+            }}
+            className="h-10 rounded-lg border border-[#C9D6DE] bg-white px-3 text-sm font-semibold text-[#102F46]"
+          >
+            {priorities.map((name) => <option key={name}>{name}</option>)}
+          </select>
+          Set by the system from the type of problem. Change it if it is wrong.
+        </label>
+      )}
     </section>
   );
 }

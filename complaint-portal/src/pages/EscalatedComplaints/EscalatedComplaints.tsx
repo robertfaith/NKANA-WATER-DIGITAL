@@ -36,15 +36,13 @@ function sortEscalated(list: Complaint[], sort: EscalatedSort): Complaint[] {
   });
 }
 
-const escalatedPageLoadedAt = Date.now();
-
 function EscalatedComplaints() {
   const allComplaints = useComplaints();
 
   const [priority, setPriority] = useState<PriorityFilter>("All");
   const [sort, setSort] = useState<EscalatedSort>("waiting");
 
-  const now = escalatedPageLoadedAt;
+  const [now] = useState(() => Date.now());
 
   const escalated = useMemo(
     () => allComplaints.filter((complaint) => complaint.status === "Escalated"),

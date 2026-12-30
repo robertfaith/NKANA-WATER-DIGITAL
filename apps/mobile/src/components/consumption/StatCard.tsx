@@ -17,14 +17,14 @@ export default function StatCard({ icon, color, bg, value, label, sub }: Props) 
       <View style={[styles.icon, { backgroundColor: bg }]}>
         <Ionicons name={icon} size={18} color={color} />
       </View>
-      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={styles.value} numberOfLines={2} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={styles.label} numberOfLines={2}>
         {label}
       </Text>
       {sub ? (
-        <Text style={styles.sub} numberOfLines={1}>
+        <Text style={styles.sub} numberOfLines={2}>
           {sub}
         </Text>
       ) : null}

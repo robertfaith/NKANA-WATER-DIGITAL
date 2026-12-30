@@ -1,14 +1,18 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../../constants/colors";
+import { AVAILABLE_PERIODS } from "../../constants/consumption";
 import { Period } from "../../types/consumption.types";
 
-const TABS: { id: Period; label: string }[] = [
+const TABS = [
   { id: "day", label: "Day" },
   { id: "week", label: "Week" },
   { id: "month", label: "Month" },
-];
+].filter((tab): tab is { id: Period; label: string } => AVAILABLE_PERIODS.includes(tab.id as Period));
 
 export default function PeriodTabs({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+  // One choice is no choice
+  if (TABS.length < 2) return null;
+
   return (
     <View style={styles.track} accessibilityRole="tablist">
       {TABS.map((t) => {

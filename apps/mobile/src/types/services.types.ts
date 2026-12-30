@@ -1,5 +1,5 @@
 export type AccountType = "postpaid" | "prepaid";
-export type PaymentMethod = "mtn" | "airtel" | "bank";
+export type PaymentMethod = "mtn" | "airtel" | "zamtel" | "bank";
 export type BillStatus = "paid" | "unpaid" | "partial" | "overdue";
 
 export interface Customer {
@@ -66,6 +66,14 @@ export interface PaymentResult {
 export interface SubmissionResult {
   reference: string;
   submittedAt: string;
+}
+
+/** Where the phone was when the report was made. */
+export interface GpsFix {
+  latitude: number;
+  longitude: number;
+  /** Radius in metres the phone says it is accurate to. Smaller is better. */
+  accuracyMetres: number;
 }
 
 export interface PickedFile {

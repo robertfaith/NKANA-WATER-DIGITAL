@@ -41,26 +41,27 @@ function Topbar({
   const unread = useUnreadCount();
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchQuery, setSearchQuery] = useState(() =>
-    location.pathname === "/complaints"
-      ? new URLSearchParams(location.search).get("q") ?? ""
-      : ""
-  );
+  const onComplaints = location.pathname === "/complaints";
+  const urlQuery = onComplaints ? new URLSearchParams(location.search).get("q") ?? "" : "";
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
+
+  // Follow the URL when it changes some other way (a link, the back button, leaving the page)
+  const [lastKey, setLastKey] = useState(location.key);
+  if (lastKey !== location.key) {
+    setLastKey(location.key);
+    const typedHere = (location.state as { typed?: boolean } | null)?.typed === true;
+    if (!typedHere && searchQuery !== urlQuery) setSearchQuery(urlQuery);
+  }
+
+  const search = (value: string) => {
+    setSearchQuery(value);
+    navigate(value ? `/complaints?q=${encodeURIComponent(value)}` : "/complaints", {
+      replace: onComplaints,
+      state: { typed: true },
+    });
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const query = searchQuery.trim();
-    const target = query
-      ? `/complaints?q=${encodeURIComponent(query)}`
-      : location.pathname === "/complaints"
-        ? "/complaints"
-        : null;
-
-    if (target && `${location.pathname}${location.search}` !== target) {
-      navigate(target, { replace: true });
-    }
-  }, [searchQuery, location.pathname, location.search, navigate]);
 
   const today = new Date().toLocaleDateString("en-GB", {
     weekday: "long",
@@ -89,12 +90,12 @@ function Topbar({
   }, [menuOpen]);
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[#E4EBF0] bg-white px-4 sm:px-6">
+    <header className="print:hidden flex h-16 shrink-0 items-center gap-3 bg-(--foam) px-4 pt-2 sm:px-6">
       <button
         type="button"
         onClick={onMenuClick}
         aria-label="Open sidebar"
-        className="rounded-lg p-2 text-[#263F51] hover:bg-[#F1F5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4] lg:hidden"
+        className="rounded-lg p-2 text-[#263F51] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4] lg:hidden"
       >
         <IoMenuOutline size={24} />
       </button>
@@ -104,10 +105,9 @@ function Topbar({
         role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          const query = searchQuery.trim();
-          navigate(query ? `/complaints?q=${encodeURIComponent(query)}` : "/complaints");
+          search(searchQuery.trim());
         }}
-        className="flex h-10 min-w-0 max-w-md flex-1 items-center gap-2 rounded-lg border border-[#DCE5EB] bg-[#F7F9FB] px-3 transition focus-within:border-[#159BB4] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#159BB4]/15"
+        className="flex h-10 min-w-0 max-w-md flex-1 items-center gap-2 rounded-full border border-transparent bg-white px-4 shadow-[0_6px_18px_-12px_rgb(7_31_82/0.35)] transition focus-within:border-[#159BB4] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#159BB4]/15"
       >
         <button
           type="submit"
@@ -118,10 +118,10 @@ function Topbar({
         </button>
         <input
           type="search"
-          aria-label="Search complaints, staff and departments"
-          placeholder="Search complaints, staff, departments"
+          aria-label="Search complaints"
+          placeholder="Search complaints"
           value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
+          onChange={(event) => search(event.target.value)}
           className="h-full w-full min-w-0 bg-transparent text-sm text-[#18384D] outline-none placeholder:text-[#7F8E99]"
         />
       </form>
@@ -136,7 +136,7 @@ function Topbar({
         <Link
           to="/notifications"
           aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-          className="relative rounded-lg p-2 text-[#263F51] hover:bg-[#F1F5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4]"
+          className="relative rounded-lg p-2 text-[#263F51] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4]"
         >
           <IoNotificationsOutline size={22} />
           {unread > 0 && (
@@ -153,16 +153,16 @@ function Topbar({
             onClick={() => setMenuOpen((open) => !open)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-[#F1F5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4]"
+            className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4]"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#087E9A] text-sm font-bold text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B3B9C] text-sm font-bold text-white">
               {getInitials(user.name)}
             </span>
             <span className="hidden text-left sm:block">
               <span className="block text-sm font-semibold leading-4 text-[#102F46]">
                 {user.name}
               </span>
-              <span className="block text-xs text-[#6F7F8A]">{user.role}</span>
+              <span className="block text-xs text-[#5F6F7B]">{user.role}</span>
             </span>
             <IoChevronDownOutline
               size={16}

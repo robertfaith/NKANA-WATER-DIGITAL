@@ -11,7 +11,7 @@ import MyComplaintsFilters, {
 } from "../../components/assignedToMe/MyComplaintsFilters";
 import MyWorkSummary from "../../components/assignedToMe/MyWorkSummary";
 
-import { currentStaffId } from "../../data/currentStaff";
+import { useMyStaffId } from "../../hooks/useVisibleComplaints";
 import { useComplaints } from "../../data/complaintsStore";
 import type { Complaint, ComplaintPriority } from "../../types/complaints";
 
@@ -42,13 +42,14 @@ function sortComplaints(list: Complaint[], sort: SortKey): Complaint[] {
 
 function AssignedToMe() {
   const allComplaints = useComplaints();
+  const currentStaffId = useMyStaffId();
 
   const [status, setStatus] = useState<MyStatusFilter>("All");
   const [sort, setSort] = useState<SortKey>("priority");
 
   const mine = useMemo(
     () => allComplaints.filter((complaint) => complaint.assignedToId === currentStaffId),
-    [allComplaints]
+    [allComplaints, currentStaffId]
   );
 
   const counts = useMemo(

@@ -276,6 +276,8 @@ export function buildDashboardView(
 
   return {
     count: filtered.length,
+    resolved: filtered.filter((complaint) => complaint.status === "Resolved").length,
+    escalated: filtered.filter((complaint) => complaint.status === "Escalated").length,
     statCards: buildStatCards(filtered, myStaffRecordId, now),
     series,
     departments: buildDepartmentShares(filtered, lookups),
@@ -342,7 +344,7 @@ const presets: { label: string; icon: IconType; filters: Partial<DashboardFilter
 const selectClass =
   "h-11 w-full rounded-lg border border-[#C9D6DE] bg-white px-3 text-sm font-medium text-[#263F51] outline-none transition focus:border-[#159BB4] focus:ring-4 focus:ring-[#159BB4]/15";
 
-const labelClass = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5F6F7B]";
+const labelClass = "mb-1.5 block text-sm font-semibold text-[#263F51]";
 
 function DashboardFilters({
   filters,
@@ -390,7 +392,7 @@ function DashboardFilters({
     >
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#DDF3F7] text-[#087E9A]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DDF3F7] text-[#087E9A]">
           <IoFunnelOutline size={18} aria-hidden="true" />
         </span>
 
@@ -417,9 +419,9 @@ function DashboardFilters({
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-controls={panelId}
-          className="inline-flex items-center gap-2 rounded-lg border border-[#C9D6DE] px-3 py-2 text-sm font-semibold text-[#263F51] hover:bg-[#F1F5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4] lg:hidden"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#C9D6DE] px-3 py-2 text-sm font-semibold text-[#263F51] hover:bg-[#F1F5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4]"
         >
-          {open ? "Hide filters" : "Show filters"}
+          {open ? "Fewer filters" : "More filters"}
           {chips.length > 0 && (
             <span className="rounded-full bg-[#159BB4] px-2 py-0.5 text-xs text-white">{chips.length}</span>
           )}
@@ -431,37 +433,37 @@ function DashboardFilters({
         </button>
       </div>
 
-      {/* Controls: always visible on large screens, collapsible below */}
-      <div id={panelId} className={`${open ? "block" : "hidden"} lg:block`}>
-        {/* Quick filters */}
-        <div role="group" aria-label="Quick filters" className="mt-5 flex flex-wrap gap-2">
-          {presets.map(({ label, icon: Icon, filters: preset }) => {
-            const active = isPresetActive(preset);
-            const disabled = preset.assignee === "me" && !canFilterMine;
+      {/* Quick filters */}
+      <div role="group" aria-label="Quick filters" className="mt-4 flex flex-wrap gap-2">
+        {presets.map(({ label, icon: Icon, filters: preset }) => {
+          const active = isPresetActive(preset);
+          const disabled = preset.assignee === "me" && !canFilterMine;
 
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={active}
-                disabled={disabled}
-                title={disabled ? "You have no complaints assigned to your own account." : undefined}
-                onClick={() =>
-                  onChange(active ? reset : { ...reset, ...preset })
-                }
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159BB4]/25 disabled:cursor-not-allowed disabled:opacity-50 ${
-                  active
-                    ? "border-[#159BB4] bg-[#159BB4] text-white shadow-sm"
-                    : "border-[#C9D6DE] bg-white text-[#4F6270] hover:border-[#159BB4] hover:text-[#082B46]"
-                }`}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {label}
-              </button>
-            );
-          })}
-        </div>
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={active}
+              disabled={disabled}
+              title={disabled ? "You have no complaints assigned to your own account." : undefined}
+              onClick={() =>
+                onChange(active ? reset : { ...reset, ...preset })
+              }
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159BB4]/25 disabled:cursor-not-allowed disabled:opacity-50 ${
+                active
+                  ? "border-[#159BB4] bg-[#159BB4] text-white shadow-sm"
+                  : "border-[#C9D6DE] bg-white text-[#4F6270] hover:border-[#159BB4] hover:text-[#082B46]"
+              }`}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
 
+      {/* The rest opens with the "More filters" button */}
+      <div id={panelId} hidden={!open}>
         {/* Dropdowns */}
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <div>

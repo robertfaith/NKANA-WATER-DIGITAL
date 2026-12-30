@@ -1,5 +1,6 @@
-import { PaymentRequest, PaymentResult, PickedFile, SubmissionResult, Customer } from "../types/services.types";
+import { Customer, GpsFix, PaymentRequest, PaymentResult, PickedFile } from "../types/services.types";
 import { api } from "./api";
+import { submitReport } from "./outbox";
 
 /**
  * Write operations for the signed-in customer. None of these send an account id or
@@ -8,55 +9,52 @@ import { api } from "./api";
 
 export const createPayment = (req: PaymentRequest) => api.post<PaymentResult>("/payments", req);
 
+const gpsFields = (gps: GpsFix) => ({
+  latitude: String(gps.latitude),
+  longitude: String(gps.longitude),
+  accuracyMetres: String(gps.accuracyMetres),
+});
+
 export interface ComplaintInput {
   category: string;
   subject: string;
   description: string;
   contactNumber: string;
+  photo?: PickedFile;
 }
-export const submitComplaint = (input: ComplaintInput) => api.post<SubmissionResult>("/complaints", input);
-
-// React Native's FormData accepts { uri, name, type } for files.
-const fileEntry = (f: PickedFile) =>
-  ({ uri: f.uri, name: f.name, type: f.mimeType ?? "application/octet-stream" }) as unknown as Blob;
+export const submitComplaint = ({ photo, ...fields }: ComplaintInput) =>
+  submitReport({ path: "/complaints", title: fields.subject, fields, photo });
 
 export interface LeakReportInput {
   leakType: string;
+  /** Street or landmark, in the customer's words. */
   location: string;
   description: string;
   contactNumber: string;
-  photo?: PickedFile;
+  gps: GpsFix;
+  photo: PickedFile;
 }
-export function submitLeakReport(input: LeakReportInput) {
-  const form = new FormData();
-  form.append("leakType", input.leakType);
-  form.append("location", input.location);
-  form.append("description", input.description);
-  form.append("contactNumber", input.contactNumber);
-  if (input.photo) form.append("photo", fileEntry(input.photo));
-  return api.upload<SubmissionResult>("/leak-reports", form);
-}
+export const submitLeakReport = ({ photo, gps, ...fields }: LeakReportInput) =>
+  submitReport({ path: "/leak-reports", title: fields.leakType, fields: { ...fields, ...gpsFields(gps) }, photo });
 
-export interface ApplicationInput {
-  fullName: string;
-  nrc: string;
-  phone: string;
-  email: string;
-  propertyAddress: string;
-  applicationType: string;
-  documents: PickedFile[];
+export interface SewerReportInput {
+  problemType: string;
+  /** Street or landmark, in the customer's words. */
+  location: string;
+  description: string;
+  contactNumber: string;
+  /** True when sewage is flowing out right now. */
+  overflowing: boolean;
+  gps: GpsFix;
+  photo: PickedFile;
 }
-export function submitApplication(input: ApplicationInput) {
-  const form = new FormData();
-  form.append("fullName", input.fullName);
-  form.append("nrc", input.nrc);
-  form.append("phone", input.phone);
-  form.append("email", input.email);
-  form.append("propertyAddress", input.propertyAddress);
-  form.append("applicationType", input.applicationType);
-  input.documents.forEach((d) => form.append("documents", fileEntry(d)));
-  return api.upload<SubmissionResult>("/applications", form);
-}
+export const submitSewerReport = ({ photo, gps, overflowing, ...fields }: SewerReportInput) =>
+  submitReport({
+    path: "/sewer-reports",
+    title: fields.problemType,
+    fields: { ...fields, ...gpsFields(gps), overflowing: overflowing ? "true" : "false" },
+    photo,
+  });
 
 export const updateContactDetails = (input: { email: string; address: string }) =>
   api.post<Customer>("/account/profile", input);

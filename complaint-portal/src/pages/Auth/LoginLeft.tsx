@@ -1,10 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { IconType } from "react-icons";
-import {
-  IoWaterOutline,
-  IoShieldCheckmarkOutline,
-  IoHeadsetOutline,
-} from "react-icons/io5";
 
 import Logo from "../../assets/NkanaLogo.png";
 import slide1 from "../../assets/slide45.jfif";
@@ -16,42 +10,28 @@ const SLIDE_INTERVAL_MS = 5500;
 type Slide = {
   image: string;
   title: string;
-  badge: string;
-  Icon: IconType;
   message: string;
 };
 
 const slides: Slide[] = [
   {
     image: slide1,
-    title: "Reliable Water Services",
-    badge: "Service Excellence",
-    Icon: IoWaterOutline,
+    title: "Reliable water services",
     message:
       "Supporting reliable water supply through efficient complaint reporting, tracking and resolution.",
   },
   {
     image: slide2,
-    title: "Faster Complaint Resolution",
-    badge: "Efficient Operations",
-    Icon: IoShieldCheckmarkOutline,
+    title: "Faster complaint resolution",
     message:
       "A centralised platform that helps our teams receive, assign, investigate and resolve customer complaints.",
   },
   {
     image: slide3,
-    title: "Better Customer Support",
-    badge: "Customer First",
-    Icon: IoHeadsetOutline,
+    title: "Better customer support",
     message:
       "Keeping customers informed throughout the complaint process while strengthening communication between departments.",
   },
-];
-
-const highlights = [
-  { Icon: IoWaterOutline, label: "Water Services" },
-  { Icon: IoShieldCheckmarkOutline, label: "Accountability" },
-  { Icon: IoHeadsetOutline, label: "Customer Care" },
 ];
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
@@ -100,7 +80,7 @@ function LoginLeft() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative hidden min-h-screen w-1/2 flex-col overflow-hidden bg-[#082B46] text-white md:flex"
+      className="relative hidden min-h-screen w-[54%] flex-col overflow-hidden bg-[#071F52] text-white md:flex"
     >
       {/* Background images: all stacked, cross-faded, so there is never a blank frame */}
       <div className="absolute inset-0" aria-hidden="true">
@@ -118,8 +98,14 @@ function LoginLeft() {
           />
         ))}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-[#031C30]/95 via-[#082B46]/55 to-[#082B46]/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#071F52] via-[#0B3B9C]/55 to-[#071F52]/45" />
       </div>
+
+      {/* The edge next to the form is a slow wave */}
+      <svg className="wave-edge w-14" viewBox="0 0 60 1600" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M60 0 H34 Q-4 100 34 200 T34 400 T34 600 T34 800 T34 1000 T34 1200 T34 1400 T34 1600 H60Z" fill="#17A6C4" opacity="0.55" />
+        <path d="M60 0 H46 Q20 100 46 200 T46 400 T46 600 T46 800 T46 1000 T46 1200 T46 1400 T46 1600 H60Z" fill="#fff" />
+      </svg>
 
       {/* Content sits in normal flow so header, copy and footer can never overlap */}
       <div className="relative z-10 flex min-h-screen flex-1 flex-col justify-between px-10 py-8 lg:px-12">
@@ -128,16 +114,12 @@ function LoginLeft() {
           <img
             src={Logo}
             alt="Nkana Water logo"
-            className="h-12 w-12 object-contain"
+            className="h-16 w-16 rounded-full bg-white object-contain p-0.5"
           />
 
           <div>
-            <p className="text-sm font-extrabold tracking-[0.15em]">
-              NKANA WATER
-            </p>
-            <p className="mt-1 text-[11px] tracking-[0.2em] text-[#8ED8E9]">
-              DIGITAL SERVICES
-            </p>
+            <p className="font-display text-xl font-extrabold leading-tight">Nkana Water</p>
+            <p className="text-sm text-[#BFE9F2]">Supply and Sanitation Company</p>
           </div>
         </header>
 
@@ -163,12 +145,7 @@ function LoginLeft() {
                     active ? "opacity-100" : "pointer-events-none opacity-0"
                   }`}
                 >
-                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#8ED8E9]/30 bg-[#159BB4]/20 px-4 py-2 text-xs font-medium text-[#D6F5FA] backdrop-blur-sm">
-                    <slide.Icon size={15} aria-hidden="true" />
-                    <span>{slide.badge}</span>
-                  </div>
-
-                  <h1 className="mb-4 max-w-[500px] text-3xl font-bold leading-tight tracking-tight lg:text-4xl xl:text-[42px]">
+                  <h1 className="mb-4 max-w-[560px] text-4xl font-extrabold leading-[1.05] tracking-tight lg:text-5xl xl:text-[60px]">
                     {slide.title}
                   </h1>
 
@@ -179,19 +156,6 @@ function LoginLeft() {
               );
             })}
           </div>
-
-          {/* Highlights */}
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
-            {highlights.map(({ Icon, label }) => (
-              <li
-                key={label}
-                className="flex items-center gap-2 text-xs text-white/90"
-              >
-                <Icon size={19} className="text-[#8ED8E9]" aria-hidden="true" />
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
 
           {/* Slide indicators: visible dot stays small, tap target is 24px */}
           <div className="mt-8 flex items-center">
@@ -221,8 +185,8 @@ function LoginLeft() {
         </div>
 
         {/* Footer */}
-        <footer className="text-[11px] tracking-wider text-white/70">
-          EMPLOYEE MANAGEMENT PORTAL
+        <footer className="text-sm text-white/80">
+          Staff complaint portal
         </footer>
       </div>
     </section>

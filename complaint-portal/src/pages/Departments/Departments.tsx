@@ -6,7 +6,7 @@ import PageBanner from "../../components/layout/PageBanner";
 import DepartmentCard from "../../components/departments/DepartmentCard";
 import DepartmentDetails from "../../components/departments/DepartmentDetails";
 
-import { staff } from "../../data/complaintsData";
+import { useStaff } from "../../data/staffStore";
 import { useComplaints } from "../../data/complaintsStore";
 import { departments } from "../../data/departmentsData";
 import type { Department } from "../../types/complaints";
@@ -16,6 +16,7 @@ import bannerImage from "../../assets/slide45.jfif";
 
 function Departments() {
   const allComplaints = useComplaints();
+  const staff = useStaff();
   const [selected, setSelected] = useState<Department>(departments[0].name);
 
   const stats = useMemo(
@@ -25,7 +26,7 @@ function Departments() {
         staff,
         departments.map((department) => department.name)
       ),
-    [allComplaints]
+    [allComplaints, staff]
   );
 
   const unassigned = countUnassignedActive(allComplaints);
@@ -56,7 +57,7 @@ function Departments() {
           </p>
 
           <Link
-            to="/complaints"
+            to="/unassigned-complaints"
             className="rounded-lg bg-[#B4540A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8A3F05] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#E07B24]/30"
           >
             Assign complaints

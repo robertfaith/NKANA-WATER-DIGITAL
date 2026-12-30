@@ -8,10 +8,19 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "migrate": "prisma migrate dev",
-    "seed": "prisma db seed"
+    "seed": "prisma db seed",
+    "setup": "npm install && prisma migrate deploy && prisma generate && prisma db seed",
+    "deploy": "prisma migrate deploy && prisma generate",
+    "backup": "tsx scripts/backup.ts",
+    "restore": "tsx scripts/restore.ts",
+    "import-customers": "tsx scripts/import-customers.ts",
+    "phone": "tsx watch src/server.ts --phone"
   },
-  "prisma": { "seed": "tsx prisma/seed.ts" },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "dependencies": {
+    "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.0.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",

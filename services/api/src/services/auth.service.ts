@@ -42,7 +42,9 @@ async function resolveTargetPhone(account: AccountRow, method: AccessMethod, pho
 }
 
 function signToken(userId: string, accountId: string) {
-  return jwt.sign({ sub: userId, acc: accountId }, env.jwtSecret, {
+  return jwt.sign({ sub: userId, acc: accountId, typ: "customer" }, env.jwtSecret, {
+    issuer: env.customerJwtIssuer,
+    audience: env.customerJwtAudience,
     expiresIn: env.jwtExpiresIn as SignOptions["expiresIn"],
   });
 }

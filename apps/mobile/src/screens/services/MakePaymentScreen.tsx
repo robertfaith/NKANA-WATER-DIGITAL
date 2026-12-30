@@ -1,7 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import AppButton from "../../components/common/AppButton";
 import AccountSummaryCard from "../../components/services/AccountSummaryCard";
 import FormField from "../../components/services/FormField";
@@ -23,7 +22,7 @@ import { PaymentMethod, PaymentResult } from "../../types/services.types";
 import { round2, totalOutstanding } from "../../utils/billing";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDateTime } from "../../utils/formatDateTime";
-import { formatPhone, normalizePhone, parseAmount } from "../../utils/validation";
+import { formatPhone, isValidPhone, normalizePhone, parseAmount } from "../../utils/validation";
 
 type Step = "form" | "review" | "success";
 type Errors = { amount?: string; method?: string; payer?: string };
@@ -48,7 +47,7 @@ function MakePaymentFlow() {
   const amount = parseAmount(amountText);
   const amountValid = Number.isFinite(amount) && amount > 0;
   const methodOption = PAYMENT_METHODS.find((m) => m.id === method);
-  const isMobileMoney = method === "mtn" || method === "airtel";
+  const isMobileMoney = methodOption?.prefixes !== undefined;
   const creditPreview = prepaid && amountValid ? round2(amount / customer.tariffPerM3) : 0;
 
   const screenTitle = prepaid ? "Buy Water Credit" : "Pay Bill";
@@ -78,7 +77,7 @@ function MakePaymentFlow() {
     if (!method) next.method = "Choose a payment method.";
     else if (isMobileMoney) {
       const digits = normalizePhone(payer);
-      if (!/^[79]\d{8}$/.test(digits)) next.payer = "Enter a valid 9-digit mobile money number.";
+      if (!isValidPhone(digits)) next.payer = "Enter a valid 9-digit mobile money number.";
       else if (methodOption?.prefixes && !methodOption.prefixes.includes(digits.slice(0, 2)))
         next.payer = `That number does not look like a ${methodOption.label} number.`;
     }
@@ -263,9 +262,7 @@ function MakePaymentFlow() {
               onPress={() => selectMethod(m.id)}
               style={[styles.method, selected && styles.methodSelected]}
             >
-              <View style={[styles.methodIcon, { backgroundColor: m.bg }]}>
-                <Ionicons name={m.icon} size={22} color={m.color} />
-              </View>
+              <Image source={m.logo} style={styles.methodLogo} accessibilityIgnoresInvertColors />
               <View style={{ flex: 1 }}>
                 <Text style={styles.methodLabel}>{m.label}</Text>
                 <Text style={styles.methodDesc}>{m.description}</Text>
@@ -289,7 +286,7 @@ function MakePaymentFlow() {
             setErrors((e) => ({ ...e, payer: undefined }));
           }}
           keyboardType="phone-pad"
-          placeholder="97 123 4567"
+          placeholder={`${methodOption?.prefixes?.[0]} 123 4567`}
           maxLength={13}
           error={errors.payer}
           hint="Enter the number of your mobile money wallet."
@@ -336,7 +333,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   methodSelected: { borderColor: COLORS.primary, backgroundColor: "#F2F8FF" },
-  methodIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  methodLogo: { width: 48, height: 48, borderRadius: 12 },
   methodLabel: { color: COLORS.text, fontSize: 14.5, fontWeight: "800" },
   methodDesc: { color: COLORS.textDim, fontSize: 12.5, marginTop: 1 },
   radio: {

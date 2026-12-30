@@ -1,4 +1,4 @@
-import { DAILY_GOAL_LITRES, MAX_OFFSET_BACK, OVERNIGHT_ALERT_LITRES } from "../constants/consumption";
+import { DAILY_GOAL_LITRES, MAX_OFFSET_BACK, MONTHLY_GOAL_LITRES, MONTHS_SHOWN, OVERNIGHT_ALERT_LITRES } from "../constants/consumption";
 import { ConsumptionBar, ConsumptionSummary, Period } from "../types/consumption.types";
 
 /**
@@ -220,57 +220,39 @@ export function buildConsumption(period: Period, rawOffset: number, now: Date = 
   }
 
   /* -------------------------------- MONTH ------------------------------ */
-  const base = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-  const year = base.getFullYear();
-  const month = base.getMonth();
-  const dim = daysInMonth(year, month);
-  const days = Array.from({ length: dim }, (_, i) => new Date(year, month, i + 1));
-
-  const bars: ConsumptionBar[] = days.map((d, i) => {
-    const future = d.getTime() > todayStart.getTime();
-    return {
-      key: `d${i}`,
-      label: String(i + 1),
-      fullLabel: shortDate(d),
-      litres: future ? 0 : dayTotal(d, now),
-      future,
-      showLabel: i === 0 || (i + 1) % 5 === 0,
-    };
-  });
-
-  const elapsed = bars.filter((b) => !b.future).length;
-  const total = sum(bars.map((b) => b.litres));
-  const prevBase = new Date(year, month - 1, 1);
-  const prevDim = daysInMonth(prevBase.getFullYear(), prevBase.getMonth());
-  const compareDays = offset === 0 ? Math.min(elapsed, prevDim) : prevDim;
-  const previousTotal = sum(
-    Array.from({ length: compareDays }, (_, i) =>
-      dayTotal(new Date(prevBase.getFullYear(), prevBase.getMonth(), i + 1), now),
-    ),
-  );
-  const flagged = days
-    .filter((d) => d.getTime() <= todayStart.getTime() && nightLitres(d, now) >= OVERNIGHT_ALERT_LITRES)
-    .map(shortDate);
+  // One meter reading a month, so there is nothing smaller than a month to show
+  const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => new Date(now.getFullYear(), now.getMonth() - (MONTHS_SHOWN - 1 - i), 1));
+  const readings = [CURRENT_MONTH_TARGET_LITRES, ...PREVIOUS_MONTH_TOTALS_M3.map((m3) => m3 * 1000)];
+  const bars: ConsumptionBar[] = months.map((d, i) => ({
+    key: `m${d.getFullYear()}-${d.getMonth()}`,
+    label: MONTHS[d.getMonth()],
+    fullLabel: `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`,
+    litres: readings[MONTHS_SHOWN - 1 - i] ?? 0,
+    future: false,
+    showLabel: true,
+  }));
+  const shown = MONTHS_SHOWN - 1 + offset;
+  const previous = bars[shown - 1];
 
   return {
     period,
     offset,
-    rangeLabel: offset === 0 ? "This month" : offset === -1 ? "Last month" : `${MONTH_NAMES[month]} ${year}`,
-    subLabel: `${MONTH_NAMES[month]} ${year}`,
+    rangeLabel: bars[shown].fullLabel,
+    subLabel: offset === 0 ? "Latest meter reading" : "Meter reading",
     bars,
-    totalLitres: total,
-    averageLitres: elapsed > 0 ? total / elapsed : 0,
-    averageLabel: "Average per day",
+    totalLitres: bars[shown].litres,
+    averageLitres: sum(bars.map((b) => b.litres)) / bars.length,
+    averageLabel: "Monthly average",
     peak: peakOf(bars),
-    previousTotalLitres: previousTotal,
-    previousLabel: "last month",
-    periodGoalLitres: DAILY_GOAL_LITRES * dim,
+    previousTotalLitres: previous?.litres ?? 0,
+    previousLabel: previous?.fullLabel.split(" ")[0] ?? "",
+    periodGoalLitres: MONTHLY_GOAL_LITRES,
     periodGoalLabel: "Monthly goal",
-    chartGoalLitres: DAILY_GOAL_LITRES,
-    overnight: { flagged, litres: 0 },
-    projectedLitres: offset === 0 && elapsed > 0 ? (total / elapsed) * dim : null,
-    daysLeft: offset === 0 ? dim - elapsed : null,
-    elapsedUnits: elapsed,
+    chartGoalLitres: MONTHLY_GOAL_LITRES,
+    overnight: { flagged: [], litres: 0 },
+    projectedLitres: null,
+    daysLeft: null,
+    elapsedUnits: 1,
   };
 }
 

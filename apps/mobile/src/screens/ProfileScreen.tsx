@@ -1,8 +1,9 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppButton from "../components/common/AppButton";
 import AppHeader from "../components/common/AppHeader";
+import GateMessage from "../components/common/GateMessage";
 import LoadingScreen from "../components/common/LoadingScreen";
 import { COLORS } from "../constants/colors";
 import { getDashboard } from "../services/accountService";
@@ -22,16 +23,29 @@ function Row({ label, value }: { label: string; value?: string }) {
 export default function ProfileScreen() {
   const router = useRouter();
   const [data, setData] = useState<DashboardData | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    getDashboard().then(setData).catch(() => undefined);
+  const load = useCallback(() => {
+    setError(null);
+    getDashboard()
+      .then(setData)
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not load your profile."));
   }, []);
 
-  const logout = async () => {
-    await sessionStore.signOut();
-    router.replace("/");
-  };
+  // Runs each time the tab opens, so changes from Update Profile show straight away
+  useFocusEffect(load);
 
+  // SessionGate returns to the login screen as soon as the session ends
+  const logout = () => void sessionStore.signOut();
+
+  if (!data && error) {
+    return (
+      <GateMessage title="Could not load your profile" message={error}>
+        <AppButton label="Try again" onPress={load} />
+        <AppButton label="Log out" variant="outline" onPress={logout} />
+      </GateMessage>
+    );
+  }
   if (!data) return <LoadingScreen />;
 
   const initial = data.user.fullName.trim().charAt(0).toUpperCase();
@@ -55,6 +69,8 @@ export default function ProfileScreen() {
           <Row label="Status" value={data.account.status === "active" ? "Active" : "Suspended"} />
         </View>
 
+        <AppButton label="Update profile" onPress={() => router.push("/service/update-profile")} />
+        <AppButton label="Notifications" variant="outline" onPress={() => router.push("/notifications")} />
         <AppButton label="Log out" variant="outline" onPress={logout} />
       </ScrollView>
     </View>

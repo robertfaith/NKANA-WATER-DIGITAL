@@ -1,24 +1,27 @@
+import Waves from "../common/Waves";
+
 interface PageBannerProps {
   title: string;
   subtitle: string;
   image: string;
 }
 
+const fade = "linear-gradient(to right, transparent, #000 70%)";
+
 function PageBanner({ title, subtitle, image }: PageBannerProps) {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-[#082B46] text-white shadow-sm">
+    <section className="water relative overflow-hidden rounded-[20px] text-white">
       <img
         src={image}
         alt=""
-        className="absolute inset-0 h-full w-full object-cover object-center"
+        className="absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-45 mix-blend-luminosity sm:block"
+        style={{ maskImage: fade, WebkitMaskImage: fade }}
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#031C30]/95 via-[#082B46]/80 to-[#082B46]/40" />
+      <Waves height={34} />
 
-      <div className="relative px-6 py-9 sm:px-10 sm:py-12">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-        <p className="mt-2 max-w-md text-sm text-white/85 sm:text-base">
-          {subtitle}
-        </p>
+      <div className="relative px-6 pb-9 pt-6 sm:px-8 sm:pb-10 sm:pt-7">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-[32px] sm:leading-tight">{title}</h1>
+        <p className="mt-1.5 max-w-xl text-sm text-white/85 sm:text-base">{subtitle}</p>
       </div>
     </section>
   );

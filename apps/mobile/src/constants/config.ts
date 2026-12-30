@@ -1,14 +1,24 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 /**
- * Base URL of the customer API INCLUDING its version prefix, without a trailing slash.
- * Example: EXPO_PUBLIC_API_URL=http://192.168.1.20:1999/api/v1
+ * Address of the shared Nkana Water server, including /api/v1/customer and without a slash at the end.
+ * Example: EXPO_PUBLIC_API_URL=https://portal.example.com/api/v1/customer
  * Production builds must set it. There is no fallback outside development.
  */
-const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
-const devFallback = Platform.OS === "android" ? "http://10.0.2.2:4000/api/v1" : "http://localhost:4000/api/v1";
+const setting = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+/** "auto" finds the server on the computer that runs Expo. START-NKANA.bat uses it. */
+const fromEnv = setting === "auto" ? "" : setting;
 
-export const API_URL: string = fromEnv ? fromEnv : __DEV__ ? devFallback : "";
+/** While developing, the server runs on the same computer that sent this app to the phone. */
+function developmentHost(): string {
+  if (Platform.OS === "web") return typeof window === "undefined" ? "localhost" : window.location.hostname;
+  const host = Constants.expoConfig?.hostUri?.split(":")[0];
+  if (host && host !== "localhost" && host !== "127.0.0.1") return host;
+  return Platform.OS === "android" ? "10.0.2.2" : "localhost";
+}
+
+export const API_URL: string = fromEnv ? fromEnv : __DEV__ ? `http://${developmentHost()}:1999/api/v1/customer` : "";
 export const API_CONFIGURED: boolean = API_URL.length > 0;
 
 /**

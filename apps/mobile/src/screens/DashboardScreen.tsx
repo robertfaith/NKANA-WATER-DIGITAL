@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppButton from "../components/common/AppButton";
 import LoadingScreen from "../components/common/LoadingScreen";
 import AccountCard from "../components/dashboard/AccountCard";
@@ -12,11 +12,8 @@ import RecentTransactions from "../components/dashboard/RecentTransactions";
 import UsageCard from "../components/dashboard/UsageCard";
 import { COLORS } from "../constants/colors";
 import { getDashboard } from "../services/accountService";
-import { ApiError, clearToken } from "../services/api";
-import { useUnreadCount } from "../services/notificationStore";
+import { notificationStore, useUnreadCount } from "../services/notificationStore";
 import { DashboardData, QuickActionKey } from "../types/dashboard.types";
-
-const comingSoon = (title: string) => Alert.alert(title, "This feature is coming soon.");
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -25,25 +22,19 @@ export default function DashboardScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(
-    async (isRefresh = false) => {
-      try {
-        setError(null);
-        if (isRefresh) setRefreshing(true);
-        setData(await getDashboard());
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) {
-          await clearToken();
-          router.replace("/");
-          return;
-        }
-        setError(e instanceof Error ? e.message : "Could not load your dashboard.");
-      } finally {
-        setRefreshing(false);
-      }
-    },
-    [router],
-  );
+  // An expired session (401) is handled centrally: SessionGate returns to the login screen.
+  const load = useCallback(async (isRefresh = false) => {
+    void notificationStore.load(); // keeps the bell badge current
+    try {
+      setError(null);
+      if (isRefresh) setRefreshing(true);
+      setData(await getDashboard());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load your dashboard.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     load();

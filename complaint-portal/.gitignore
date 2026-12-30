@@ -25,3 +25,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Photos from customers must never go to Git
+nkana-private-uploads/
+nkana-test-uploads/

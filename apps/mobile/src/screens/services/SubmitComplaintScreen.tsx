@@ -3,13 +3,15 @@ import { useState } from "react";
 import AppButton from "../../components/common/AppButton";
 import FormField from "../../components/services/FormField";
 import Notice from "../../components/services/Notice";
+import PhotoField from "../../components/services/PhotoField";
 import SelectField from "../../components/services/SelectField";
 import ServiceScreenLayout from "../../components/services/ServiceScreenLayout";
+import SavedForLater from "../../components/services/SavedForLater";
 import SuccessView from "../../components/services/SuccessView";
 import { COMPLAINT_CATEGORIES } from "../../constants/serviceOptions";
 import { useCustomerStore } from "../../services/customerStore";
 import { submitComplaint } from "../../services/customerApi";
-import { SubmissionResult } from "../../types/services.types";
+import { PickedFile, SubmissionResult } from "../../types/services.types";
 import { formatDateTime } from "../../utils/formatDateTime";
 import { isValidPhone, normalizePhone } from "../../utils/validation";
 
@@ -23,10 +25,12 @@ export default function SubmitComplaintScreen() {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState(customer.phone);
+  const [photo, setPhoto] = useState<PickedFile | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<SubmissionResult | null>(null);
+  const [savedForLater, setSavedForLater] = useState(false);
 
   const clear = (key: keyof Errors) => setErrors((e) => ({ ...e, [key]: undefined }));
 
@@ -45,20 +49,23 @@ export default function SubmitComplaintScreen() {
     if (!validate()) return;
     setBusy(true);
     try {
-      setResult(
-        await submitComplaint({
-          category,
-          subject: subject.trim(),
-          description: description.trim(),
-          contactNumber: normalizePhone(phone),
-        }),
-      );
+      const answer = await submitComplaint({
+        category,
+        subject: subject.trim(),
+        description: description.trim(),
+        contactNumber: normalizePhone(phone),
+        photo: photo ?? undefined,
+      });
+      if (answer.sent) setResult(answer.result);
+      else setSavedForLater(true);
     } catch (e) {
       setFailure(e instanceof Error ? e.message : "Your complaint could not be submitted. Try again.");
     } finally {
       setBusy(false);
     }
   };
+
+  if (savedForLater) return <SavedForLater />;
 
   if (result) {
     return (
@@ -72,10 +79,13 @@ export default function SubmitComplaintScreen() {
             { label: "Category", value: category },
             { label: "Subject", value: subject.trim() },
             { label: "Account", value: customer.accountNumber },
+            { label: "Photo attached", value: photo ? "Yes" : "No" },
             { label: "Submitted", value: formatDateTime(result.submittedAt) },
           ]}
-          primaryLabel="Back to Services"
-          onPrimary={() => router.replace("/services")}
+          primaryLabel="Follow my report"
+          onPrimary={() => router.replace("/service/my-reports")}
+          secondaryLabel="Back to Services"
+          onSecondary={() => router.replace("/services")}
         />
       </ServiceScreenLayout>
     );
@@ -140,6 +150,15 @@ export default function SubmitComplaintScreen() {
         keyboardType="phone-pad"
         maxLength={13}
         error={errors.phone}
+      />
+
+      <PhotoField
+        label="Photo (optional)"
+        addLabel="Add a photo"
+        hint="Add one if it helps explain the problem"
+        fallbackName="complaint-photo.jpg"
+        photo={photo}
+        onChange={setPhoto}
       />
 
       <AppButton label="Submit complaint" onPress={submit} loading={busy} />

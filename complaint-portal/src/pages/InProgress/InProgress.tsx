@@ -18,8 +18,6 @@ import { formatElapsed, getStartedAt, isStalled } from "../../utils/inProgress";
 
 import bannerImage from "../../assets/slide45.jfif";
 
-const inProgressPageLoadedAt = Date.now();
-
 const priorityRank: Record<ComplaintPriority, number> = {
   Critical: 0,
   High: 1,
@@ -52,7 +50,7 @@ function InProgress() {
   const [category, setCategory] = useState<CategoryFilter>("All");
   const [sort, setSort] = useState<InProgressSort>("longest");
 
-  const now = inProgressPageLoadedAt;
+  const [now] = useState(() => Date.now());
 
   // Everything in progress for the chosen scope (summary and priority counts use this)
   const scoped = useMemo(

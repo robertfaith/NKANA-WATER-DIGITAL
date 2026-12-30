@@ -6,7 +6,8 @@ export function normalizePhone(value: string): string {
   return d;
 }
 
-export const isValidPhone = (value: string) => /^[79]\d{8}$/.test(normalizePhone(value));
+/** Zambian mobile numbers start with 9, 7 or 5 (after the leading 0). */
+export const isValidPhone = (value: string) => /^[579]\d{8}$/.test(normalizePhone(value));
 
 export const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 

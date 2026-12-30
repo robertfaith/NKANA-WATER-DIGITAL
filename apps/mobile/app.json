@@ -24,7 +24,20 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Nkana Water uses your location to send a crew to the exact place of a leak or sewer problem."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Nkana Water uses the camera so you can attach a photo of the problem.",
+          "photosPermission": "Nkana Water uses your photos so you can attach a picture of the problem."
+        }
+      ]
     ]
   }
 }

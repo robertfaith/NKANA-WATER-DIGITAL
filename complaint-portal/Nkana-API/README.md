@@ -4,7 +4,7 @@ Needs Node.js 20+ and PostgreSQL installed on Windows. Run in PowerShell.
 
 ## 1. Install
 ```powershell
-cd services\api
+cd complaint-portal\Nkana-API
 npm install
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env   # set the database password and SEED_ADMIN_PASSWORD
@@ -61,3 +61,34 @@ The employee portal uses cookies: `fetch(url, { credentials: 'include' })`.
 Production also needs a proxy setting (`trust proxy`) for correct rate limiting and IPs,
 a shared rate-limit store if you run several instances, and backups.
 SameSite=Lax assumes the portal and API share the same site (e.g. subdomains of one domain).
+
+
+## The shared system (both apps)
+This API serves the staff portal (`/api/v1`) and the customer mobile app (`/api/v1/customer`) from one database.
+
+| What | Command (in this folder) |
+| --- | --- |
+| Install, update the database, add sample data | `npm run setup` |
+| Update the database only (real server, no sample data) | `npm run deploy` |
+| Start | `npm run dev` |
+| Start so phones on the same Wi-Fi can reach it | `npm run phone` |
+| Back up now | `npm run backup` |
+| Restore a backup into a new database | `npm run restore -- "C:\path\nkana-....dump"` |
+| Import customers from a CSV file | `npm run import-customers -- "C:\path\customers.csv"` |
+
+**Backups** run once a day while the API is running, are read back to check them, and the last 30 are kept in the
+`Nkana-Backups` folder of the Windows user. A backup on the same computer does not help if that computer is lost, so set
+`BACKUP_DIR` in `.env` to another disk or a company-controlled synced folder. Backups contain customer details: protect them.
+
+**Customer CSV columns:** accountNumber, meterNumber, name, phone, address, branch, balance.
+
+**Login codes** appear in this window while developing. To send real text messages through Africa's Talking, add these to `.env`:
+```
+SMS_PROVIDER=africastalking
+SMS_USERNAME=
+SMS_API_KEY=
+SMS_SENDER=
+```
+
+**Tests** that need a database: create an empty one with "test" in its name, run `npx prisma migrate deploy` against it, then
+set `TEST_DATABASE_URL` and run `npm test`.

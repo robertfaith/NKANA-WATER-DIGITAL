@@ -11,24 +11,28 @@ interface AssignmentPanelProps {
   staff: Staff[];
   /** Active (unresolved) complaints per staff id. */
   workload: Record<string, number>;
-  onAssign: (staffId: string, note: string) => void;
+  onAssign: (staffId: string, note: string) => Promise<boolean>;
 }
 
 function AssignmentPanel({ complaint, staff, workload, onAssign }: AssignmentPanelProps) {
   const [staffId, setStaffId] = useState("");
   const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
   const current = staff.find((member) => member.id === complaint.assignedToId);
   const resolved = complaint.status === "Resolved";
-  const canSubmit = !resolved && staffId !== "" && staffId !== complaint.assignedToId;
+  const canSubmit = !busy && !resolved && staffId !== "" && staffId !== complaint.assignedToId;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
 
     const chosen = staff.find((member) => member.id === staffId);
-    onAssign(staffId, note);
+    setBusy(true);
+    const saved = await onAssign(staffId, note);
+    setBusy(false);
+    if (!saved) return;
 
     setConfirmation(`${current ? "Reassigned" : "Assigned"} to ${chosen?.name}.`);
     setStaffId("");
@@ -136,10 +140,6 @@ function AssignmentPanel({ complaint, staff, workload, onAssign }: AssignmentPan
           </p>
         )}
       </div>
-
-      <p className="mt-5 text-xs leading-5 text-[#6F7F8A]">
-        Assignments are kept in memory for now and reset when the page is refreshed.
-      </p>
     </section>
   );
 }

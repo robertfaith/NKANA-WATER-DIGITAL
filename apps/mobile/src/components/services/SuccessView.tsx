@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../../constants/colors";
 import AppButton from "../common/AppButton";
@@ -34,7 +34,7 @@ export default function SuccessView({
   secondaryLabel,
   onSecondary,
 }: Props) {
-  const scale = useRef(new Animated.Value(0.4)).current;
+  const [scale] = useState(() => new Animated.Value(0.4));
 
   useEffect(() => {
     Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }).start();

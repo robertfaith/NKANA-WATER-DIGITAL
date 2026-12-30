@@ -63,7 +63,8 @@ export function buildInsights(s: ConsumptionSummary, ctx: InsightContext): Insig
   // 2. Comparison with the previous period
   const cmp = compare(s);
   if (cmp) {
-    const sofar = now ? " so far" : "";
+    // A monthly reading is final, but today and this week are still going on
+    const sofar = now && s.period !== "month" ? " so far" : "";
     if (Math.abs(cmp.pct) < 3) {
       out.push({
         id: "compare",
@@ -91,25 +92,26 @@ export function buildInsights(s: ConsumptionSummary, ctx: InsightContext): Insig
     }
   }
 
-  // 3. Month projection with a clear daily target
-  if (s.period === "month" && s.projectedLitres !== null && s.daysLeft !== null) {
-    const goal = s.periodGoalLitres;
-    if (s.projectedLitres > goal) {
-      const left = goal - s.totalLitres;
-      const text =
-        left > 0 && s.daysLeft > 0
-          ? `At this pace you will use about ${formatVolume(s.projectedLitres)} this month, above your ${formatVolume(goal)} goal. Aim for about ${formatVolume(left / s.daysLeft)} a day for the rest of the month to stay within it.`
-          : `You have already passed your ${formatVolume(goal)} goal for this month.`;
-      out.push({ id: "projection", tone: "warn", icon: "flag", title: "Heading over your monthly goal", text });
-    } else {
-      out.push({
-        id: "projection",
-        tone: "good",
-        icon: "flag",
-        title: "On track for your monthly goal",
-        text: `At this pace you will use about ${formatVolume(s.projectedLitres)} this month, within your ${formatVolume(goal)} goal.`,
-      });
-    }
+  // 3. Monthly goal
+  if (s.period === "month" && s.periodGoalLitres > 0) {
+    const difference = s.totalLitres - s.periodGoalLitres;
+    out.push(
+      difference > 0
+        ? {
+            id: "goal",
+            tone: "warn",
+            icon: "flag",
+            title: "Over your monthly goal",
+            text: `You used ${formatVolume(difference)} more than your ${formatVolume(s.periodGoalLitres)} goal in ${s.rangeLabel}.`,
+          }
+        : {
+            id: "goal",
+            tone: "good",
+            icon: "flag",
+            title: "Within your monthly goal",
+            text: `You used ${formatVolume(s.totalLitres)} in ${s.rangeLabel}, within your ${formatVolume(s.periodGoalLitres)} goal.`,
+          },
+    );
   }
 
   // 4. Peak
@@ -118,23 +120,24 @@ export function buildInsights(s: ConsumptionSummary, ctx: InsightContext): Insig
       id: "peak",
       tone: "info",
       icon: "analytics",
-      title: s.period === "day" ? "Your busiest hour" : s.period === "week" ? "Your busiest day this week" : "Your busiest day this month",
+      title: s.period === "day" ? "Your busiest hour" : s.period === "week" ? "Your busiest day this week" : "Your highest month",
       text:
         s.period === "day"
           ? `Most water was used ${s.peak.label} (${formatVolume(s.peak.litres)}). Spreading laundry and showers across the day helps.`
-          : `${s.peak.label} was the highest at ${formatVolume(s.peak.litres)}.`,
+          : `${s.peak.label} was the highest at ${formatVolume(s.peak.litres)}.${s.period === "month" ? " This looks at your last six readings." : ""}`,
     });
   }
 
   // 5. Prepaid: how long the credit will last
   if (ctx.prepaid && s.period !== "day" && s.averageLitres > 0) {
-    const days = Math.floor((ctx.creditM3 * 1000) / s.averageLitres);
+    const perDay = s.period === "month" ? s.averageLitres / 30 : s.averageLitres;
+    const days = Math.floor((ctx.creditM3 * 1000) / perDay);
     out.push({
       id: "credit",
       tone: days < 7 ? "warn" : "info",
       icon: "wallet",
       title: `Your credit lasts about ${days} day${days === 1 ? "" : "s"}`,
-      text: `You have ${ctx.creditM3} m³ left. At your average of ${formatVolume(s.averageLitres)} a day, buy more before it runs out.`,
+      text: `You have ${ctx.creditM3} m³ left. At your average of ${formatVolume(perDay)} a day, buy more before it runs out.`,
       action: { label: "Buy water credit", route: "/service/make-payment" },
     });
   }

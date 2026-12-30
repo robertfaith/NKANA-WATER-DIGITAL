@@ -4,14 +4,39 @@ import { IoChevronBackOutline, IoChevronForwardOutline } from "react-icons/io5";
 
 import { staffById } from "../../data/complaintsData";
 import type { Complaint } from "../../types/complaints";
+import { getBranch } from "../../data/branchData";
+import { useSlaTargets } from "../../data/slaStore";
+import { getDelayState } from "../../utils/delays";
 import { getInitials, getProgress } from "../../utils/complaintHelpers";
 import { formatDate } from "../../utils/formatDate";
 import { PriorityBadge, StatusBadge } from "./Badges";
+import DelayBadge from "./DelayBadge";
 
 const PAGE_SIZE = 8;
 
-function ComplaintsTable({ complaints }: { complaints: Complaint[] }) {
+interface ComplaintsTableProps {
+  complaints: Complaint[];
+  /** Button text. Defaults to "View", or "Assign" when nobody has it. */
+  actionLabel?: string;
+  /** Where the "Back" link on the details page returns to. */
+  origin?: { from: string; label: string };
+  emptyMessage?: string;
+  showBranch?: boolean;
+  /** Adds a column saying why late complaints are late. */
+  showDelay?: boolean;
+}
+
+function ComplaintsTable({
+  complaints,
+  actionLabel,
+  origin,
+  emptyMessage = "No complaints match these filters.",
+  showBranch = false,
+  showDelay = false,
+}: ComplaintsTableProps) {
   const [page, setPage] = useState(1);
+  const targets = useSlaTargets();
+  const [now] = useState(() => Date.now());
 
   const totalPages = Math.max(1, Math.ceil(complaints.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -26,11 +51,13 @@ function ComplaintsTable({ complaints }: { complaints: Complaint[] }) {
             <tr className="border-b border-[#E4EBF0] bg-[#F7F9FB] text-xs font-semibold uppercase tracking-wide text-[#5F6F7B]">
               <th scope="col" className="px-5 py-3">Reference</th>
               <th scope="col" className="px-5 py-3">Description</th>
+              {showBranch && <th scope="col" className="px-5 py-3">Branch</th>}
               <th scope="col" className="px-5 py-3">Category</th>
               <th scope="col" className="px-5 py-3">Status</th>
               <th scope="col" className="px-5 py-3">Priority</th>
               <th scope="col" className="px-5 py-3">Assigned To</th>
               <th scope="col" className="px-5 py-3">Progress</th>
+              {showDelay && <th scope="col" className="px-5 py-3">Reason for delay</th>}
               <th scope="col" className="px-5 py-3">Received</th>
               <th scope="col" className="px-5 py-3 text-right">Actions</th>
             </tr>
@@ -39,8 +66,8 @@ function ComplaintsTable({ complaints }: { complaints: Complaint[] }) {
           <tbody className="divide-y divide-[#EEF2F5]">
             {rows.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-5 py-12 text-center text-[#6F7F8A]">
-                  No complaints match these filters.
+                <td colSpan={9 + Number(showBranch) + Number(showDelay)} className="px-5 py-12 text-center text-[#6F7F8A]">
+                  {emptyMessage}
                 </td>
               </tr>
             )}
@@ -60,6 +87,11 @@ function ComplaintsTable({ complaints }: { complaints: Complaint[] }) {
                   >
                     {complaint.description}
                   </td>
+                  {showBranch && (
+                    <td className="whitespace-nowrap px-5 py-4 text-[#4F6270]">
+                      {getBranch(complaint.id)}
+                    </td>
+                  )}
                   <td className="whitespace-nowrap px-5 py-4 text-[#4F6270]">
                     {complaint.category}
                   </td>
@@ -107,16 +139,25 @@ function ComplaintsTable({ complaints }: { complaints: Complaint[] }) {
                       <span className="text-xs text-[#6F7F8A]">{progress}%</span>
                     </div>
                   </td>
+                  {showDelay && (
+                    <td className="px-5 py-4">
+                      <DelayBadge
+                        complaint={complaint}
+                        state={getDelayState(complaint, targets, now)}
+                      />
+                    </td>
+                  )}
                   <td className="whitespace-nowrap px-5 py-4 text-[#6F7F8A]">
                     {formatDate(complaint.receivedAt)}
                   </td>
                   <td className="px-5 py-4 text-right">
                     <Link
                       to={`/complaints/${complaint.id}`}
+                      state={origin}
                       aria-label={`View complaint ${complaint.reference}`}
                       className="inline-block rounded-md border border-[#C9D6DE] px-3 py-1.5 text-xs font-semibold text-[#087E9A] transition hover:border-[#087E9A] hover:bg-[#F0FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159BB4]"
                     >
-                      {assignee ? "View" : "Assign"}
+                      {actionLabel ?? (assignee ? "View" : "Assign")}
                     </Link>
                   </td>
                 </tr>

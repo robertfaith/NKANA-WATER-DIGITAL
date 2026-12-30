@@ -9,7 +9,6 @@ import DashboardFilters, {
   type DashboardFilterState,
 } from "../../components/dashboard/DashboardFilters";
 import DepartmentChart from "../../components/layout/DepartmentChart";
-import QuickActions from "../../components/layout/QuickAction";
 import RecentComplaints from "../../components/layout/RecentComplaints";
 import StatCard from "../../components/layout/StatCard";
 import WelcomeBanner from "../../components/layout/WelcomeBanner";
@@ -19,8 +18,6 @@ import { branches, getBranch } from "../../data/branchData";
 import { staffById } from "../../data/complaintsData";
 import { useComplaints } from "../../data/complaintsStore";
 import { quickActions } from "../../data/dashboardData";
-
-import bannerImage from "../../assets/slide45.jfif";
 
 const lookups: ComplaintLookups = {
   getBranch: (complaint) => getBranch(complaint.id),
@@ -58,8 +55,23 @@ function Dashboard() {
   );
 
   return (
-    <>
-      <WelcomeBanner name={user?.staffName ?? ""} image={bannerImage} />
+    <div className="space-y-6 p-4 sm:p-6">
+      <WelcomeBanner
+        name={user?.staffName ?? ""}
+        total={view.count}
+        resolved={view.resolved}
+        escalated={view.escalated}
+        actions={quickActions}
+      />
+
+      <section
+        aria-label="Complaint statistics"
+        className="grid gap-px overflow-hidden rounded-2xl bg-white sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {view.statCards.map((card) => (
+          <StatCard key={card.id} {...card} />
+        ))}
+      </section>
 
       <DashboardFilters
         filters={activeFilters}
@@ -70,17 +82,6 @@ function Dashboard() {
         canFilterMine={Boolean(myStaffRecordId)}
         lockedBranch={lockedBranch}
       />
-
-      <section
-        aria-label="Complaint statistics"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        {view.statCards.map((card) => (
-          <StatCard key={card.id} {...card} />
-        ))}
-      </section>
-
-      <QuickActions actions={quickActions} />
 
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
@@ -95,7 +96,7 @@ function Dashboard() {
         </div>
         <ActivityFeed items={view.activity} />
       </div>
-    </>
+    </div>
   );
 }
 

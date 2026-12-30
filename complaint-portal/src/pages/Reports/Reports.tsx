@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import SelectFilter from "../../components/common/SelectFilter";
 import PageBanner from "../../components/layout/PageBanner";
 import CategoryChart from "../../components/reports/CategoryChart";
 import DepartmentLoadChart from "../../components/reports/DepartmentLoadChart";
@@ -10,8 +11,9 @@ import StaffPerformanceTable from "../../components/reports/StaffPerformanceTabl
 import TrendChart from "../../components/reports/TrendChart";
 
 import { staffById } from "../../data/complaintsData";
-import { useComplaints } from "../../data/complaintsStore";
-import type { DateRange } from "../../types/complaints";
+import { departmentOptions } from "../../data/staffOptions";
+import { useVisibleComplaints } from "../../hooks/useVisibleComplaints";
+import type { DateRange, Department } from "../../types/complaints";
 import { downloadCsv } from "../../utils/exportCsv";
 import {
   averageResolutionMs,
@@ -28,14 +30,37 @@ import {
 import bannerImage from "../../assets/slide45.jfif";
 
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const reportsPageLoadedAt = Date.now();
 
-function Reports() {
-  const allComplaints = useComplaints();
+interface ReportsProps {
+  title?: string;
+  subtitle?: string;
+  /** "trends" and "departments" show only the matching charts. */
+  view?: "full" | "trends" | "departments";
+  /** Adds a department picker. */
+  byDepartment?: boolean;
+}
+
+function Reports({
+  title = "Reports & Analytics",
+  subtitle = "Understand how complaints are being received, assigned and resolved",
+  view = "full",
+  byDepartment = false,
+}: ReportsProps) {
+  const visibleComplaints = useVisibleComplaints();
+  const [department, setDepartment] = useState<"All" | Department>("All");
+  const allComplaints = useMemo(
+    () =>
+      department === "All"
+        ? visibleComplaints
+        : visibleComplaints.filter(
+            (complaint) => staffById(complaint.assignedToId)?.department === department
+          ),
+    [visibleComplaints, department]
+  );
+  const [now] = useState(() => Date.now());
   const [range, setRange] = useState<DateRange>("30d");
 
   const report = useMemo(() => {
-    const now = reportsPageLoadedAt;
     const cohort = receivedInRange(allComplaints, range, now);
     const avgMs = averageResolutionMs(cohort);
 
@@ -51,7 +76,7 @@ function Reports() {
       byDepartment: countByDepartment(cohort),
       staffRows: buildStaffPerformance(cohort),
     };
-  }, [allComplaints, range]);
+  }, [allComplaints, range, now]);
 
   const handleExport = () => {
     const header = [
@@ -86,10 +111,19 @@ function Reports() {
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <PageBanner
-        title="Reports & Analytics"
-        subtitle="Understand how complaints are being received, assigned and resolved"
+        title={title}
+        subtitle={subtitle}
         image={bannerImage}
       />
+
+      {byDepartment && (
+        <SelectFilter
+          label="Department"
+          value={department}
+          onChange={(value) => setDepartment(value as "All" | Department)}
+          options={["All", ...departmentOptions]}
+        />
+      )}
 
       <ReportsToolbar
         range={range}
@@ -105,23 +139,24 @@ function Reports() {
         averageResolution={report.averageResolution}
       />
 
+      {view !== "departments" && (
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <TrendChart data={report.trend} />
         </div>
         <CategoryChart data={report.byCategory} />
       </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <PriorityChart data={report.byPriority} />
-        <DepartmentLoadChart data={report.byDepartment} />
+        {view !== "departments" && <PriorityChart data={report.byPriority} />}
+        {view !== "trends" && <DepartmentLoadChart data={report.byDepartment} />}
       </div>
 
-      <StaffPerformanceTable rows={report.staffRows} />
+      {view !== "trends" && <StaffPerformanceTable rows={report.staffRows} />}
 
       <p className="text-xs leading-5 text-[#6F7F8A]">
-        Every figure covers complaints received in the selected period. Sample data for now:
-        resolution times come from each complaint's history, which your backend will need to record.
+        Every figure covers complaints received in the selected period.
       </p>
     </div>
   );

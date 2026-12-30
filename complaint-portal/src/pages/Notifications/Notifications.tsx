@@ -130,10 +130,6 @@ function Notifications() {
             </section>
           ))
         )}
-
-        <p className="text-xs text-[#6F7F8A]">
-          Notifications are sample data kept in memory for now and reset when the page is refreshed.
-        </p>
       </div>
     </div>
   );

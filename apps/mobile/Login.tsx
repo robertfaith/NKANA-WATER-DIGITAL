@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { BlurTargetView, BlurView } from "expo-blur";
+import { ApiError } from "./src/services/api";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -86,7 +87,7 @@ const OPTIONS: { key: AccessMethod; title: string; detail: string }[] = [
   {
     key: "tenant",
     title: "Request access as tenant / user",
-    detail: "Ask the account holder to approve you.",
+    detail: "Nkana Water staff check your request first.",
   },
 ];
 
@@ -113,7 +114,7 @@ export default function LoginScreen({
   const [error, setError] = useState<string | null>(null);
 
   const otpRefs = useRef<(TextInputInstance | null)[]>([]);
-  const backgroundRef = useRef<View | null>(null);
+  const backgroundRef = useRef<ComponentRef<typeof View> | null>(null);
 
   const phoneValid = phone.length === 9;
   const otpComplete = otp.every((d) => d.length === 1);
@@ -147,8 +148,14 @@ export default function LoginScreen({
       setAccount(info);
       setMethod(info.maskedPhone ? "registered" : "update");
       setStep("options");
-    } catch {
-      setError("We could not find that account. Check the number and try again.");
+    } catch (e) {
+      // Only blame the number when the server actually said it does not exist
+      const notFound = !(e instanceof ApiError) || e.status === 400 || e.status === 404;
+      setError(
+        notFound
+          ? "We could not find that account. Check the number and try again."
+          : e.message,
+      );
     } finally {
       setLoading(false);
     }
@@ -257,7 +264,7 @@ export default function LoginScreen({
     options: "Choose how you want to access this account.",
     phone:
       method === "tenant"
-        ? "We will send a code to confirm this number, then ask the account holder to approve you."
+        ? "We will send a code to confirm this number, then our staff check your request."
         : "We will send a code to confirm this number.",
     verify: "We will send a one-time code to the number on this account.",
     otp: "",
@@ -268,7 +275,7 @@ export default function LoginScreen({
     <View style={styles.flex}>
       <BlurTargetView ref={backgroundRef} style={StyleSheet.absoluteFill}>
         <Image
-          source={require("../mobile/assets/water-tower.png")}
+          source={require("./assets/water-tower.png")}
           style={styles.backgroundImage}
           resizeMode="cover"
         />
@@ -296,13 +303,12 @@ export default function LoginScreen({
               </TouchableOpacity>
             )}
 
-            <View style={styles.logoRing}>
-              <Image
-                source={require("./assets/NkanaLogo.png")}
-                style={styles.logo}
-                resizeMode="contain"
-              />
-            </View>
+            <Image
+              source={require("./assets/NkanaLogo.png")}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="Nkana Water Supply and Sanitation Company logo"
+            />
 
             <Text style={styles.title}>{titles[step]}</Text>
             {subtitles[step] !== "" && (
@@ -478,9 +484,8 @@ export default function LoginScreen({
             {step === "pending" && (
               <>
                 <Text style={styles.subtitle}>
-                  Your number is verified. The account holder has been asked
-                  to approve your access. You will get an SMS when it is
-                  approved.
+                  Your number is verified. Our staff will check your request.
+                  When it is approved, sign in again with this number.
                 </Text>
                 <PrimaryButton
                   label="Back to start"
@@ -491,11 +496,10 @@ export default function LoginScreen({
             )}
           </BlurView>
 
-          {step === "account" && (
+          {step === "account" && onOpenApplication && (
             <TouchableOpacity
               style={styles.tile}
               onPress={onOpenApplication}
-              disabled={!onOpenApplication}
             >
               <Text style={styles.tileIcon}>🚰</Text>
               <Text style={styles.tileText}>Water Application</Text>
@@ -602,18 +606,7 @@ const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 32,
   },
-  logoRing: {
-    alignSelf: "center",
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    borderWidth: 3,
-    borderColor: COLORS.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 18,
-  },
-  logo: { width: 70, height: 70 },
+  logo: { alignSelf: "center", width: 112, height: 100, marginBottom: 14 },
   backBtn: { alignSelf: "flex-start", marginBottom: 8 },
   backText: { color: COLORS.primary, fontWeight: "700", fontSize: 15 },
 

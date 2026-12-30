@@ -4,17 +4,26 @@ import { IoArrowBackOutline, IoChevronForwardOutline } from "react-icons/io5";
 
 import AssignmentPanel from "../../components/complaintDetails/AssignmentPanel";
 import ComplaintSummary from "../../components/complaintDetails/ComplaintSummary";
+import DuplicatesPanel from "../../components/complaintDetails/DuplicatesPanel";
+import PhotosPanel from "../../components/complaintDetails/PhotosPanel";
+import CustomerPanel from "../../components/complaintDetails/CustomerPanel";
+import DelayPanel from "../../components/complaintDetails/DelayPanel";
+import WorkPanel from "../../components/complaintDetails/WorkPanel";
 import ProgressTracker from "../../components/complaintDetails/ProgressTracker";
 
-import { staff } from "../../data/complaintsData";
+import { assigners } from "../../config/approvers";
+import { useAuth } from "../../context/AuthContext";
+import { useStaff } from "../../data/staffStore";
 import { assignComplaint, useComplaint, useComplaints } from "../../data/complaintsStore";
 
 function ComplaintDetails() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const cameFromAssigned = (location.state as { from?: string } | null)?.from === "/assigned-to-me";
-  const backTo = cameFromAssigned ? "/assigned-to-me" : "/complaints";
-  const backLabel = cameFromAssigned ? "Assigned to Me" : "Complaints";
+  const { user } = useAuth();
+  const staff = useStaff();
+  const origin = location.state as { from?: string; label?: string } | null;
+  const backTo = origin?.from ?? "/complaints";
+  const backLabel = origin?.label ?? (backTo === "/assigned-to-me" ? "Assigned to Me" : "Complaints");
   const complaint = useComplaint(id);
   const all = useComplaints();
 
@@ -89,16 +98,25 @@ function ComplaintDetails() {
       <div className="grid items-start gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6 xl:col-span-2">
           <ComplaintSummary complaint={complaint} />
+          <PhotosPanel complaint={complaint} />
           <ProgressTracker complaint={complaint} />
         </div>
 
-        <AssignmentPanel
-          key={`${complaint.id}-${complaint.assignedToId}`}
-          complaint={complaint}
-          staff={staff}
-          workload={workload}
-          onAssign={(staffId, note) => assignComplaint(complaint.id, staffId, note)}
-        />
+        <div className="space-y-6">
+          <DuplicatesPanel complaint={complaint} />
+          <DelayPanel key={`delay-${complaint.id}`} complaint={complaint} />
+          <WorkPanel key={`work-${complaint.id}`} complaint={complaint} />
+          {user !== null && assigners.includes(user.userRole) && (
+          <AssignmentPanel
+            key={complaint.id}
+            complaint={complaint}
+            staff={staff}
+            workload={workload}
+            onAssign={(staffId, note) => assignComplaint(complaint.id, staffId, note)}
+          />
+          )}
+          <CustomerPanel complaint={complaint} />
+        </div>
       </div>
     </div>
   );

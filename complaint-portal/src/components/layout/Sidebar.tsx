@@ -6,12 +6,14 @@ import {
   IoLogOutOutline,
   IoMenuOutline,
   IoCloseOutline,
-  IoChevronForwardOutline,
 } from "react-icons/io5";
 
+import Waves from "../common/Waves";
 import Logo from "../../assets/NkanaLogo.png";
 
+import { accessCountStore, applicationCountStore } from "../../data/outagesStore";
 import {
+  findActivePath,
   sidebarConfig,
   type UserRole,
 } from "../../config/sidebarConfig";
@@ -40,6 +42,7 @@ function Sidebar({
   const [internalOpen, setInternalOpen] = useState(false);
   const mobileOpen = isOpen ?? internalOpen;
   const { pathname } = useLocation();
+  const counts: Record<string, number> = { "/access-requests": accessCountStore.use(), "/applications": applicationCountStore.use() };
 
   const closeSidebar = () => {
     if (onClose) onClose();
@@ -48,32 +51,22 @@ function Sidebar({
 
   const navigation = sidebarConfig[userRole] ?? [];
 
-  const isActive = (path: string) => {
-    if (path === "/dashboard") {
-      return pathname === path;
-    }
-
-    return pathname === path || pathname.startsWith(`${path}/`);
-  };
+  const activePath = findActivePath(navigation, pathname);
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
 
       {/* Logo */}
-      <div className="flex h-22.5 shrink-0 items-center gap-3 border-b border-white/10 px-6">
+      <div className="flex shrink-0 items-center gap-3 px-5 pb-5 pt-6">
         <img
           src={Logo}
           alt="Nkana Water Logo"
-          className="h-12 w-12 object-contain"
+          className="h-13 w-13 rounded-full bg-white object-contain p-0.5"
         />
 
         <div>
-          <h2 className="text-sm font-extrabold tracking-wider text-white">
-            NKANA WATER
-          </h2>
-          <p className="mt-1 text-[9px] tracking-[0.18em] text-[#8ED8E9]">
-            DIGITAL SERVICES
-          </p>
+          <p className="font-display text-lg font-extrabold leading-tight">Nkana Water</p>
+          <p className="text-xs text-[#A9DDEA]">Complaint portal</p>
         </div>
 
         <button
@@ -86,80 +79,47 @@ function Sidebar({
         </button>
       </div>
 
-      {/* Employee Profile */}
-      <div className="mx-3 mt-5 flex items-center gap-3 rounded-xl border border-white/10 bg-white/6 px-3 py-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#8ED8E9]/20 bg-[#087E9A]/30 text-lg font-bold text-[#8ED8E9]">
-          {staffName.charAt(0).toUpperCase()}
-        </div>
-
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-white">
-            {staffName}
-          </p>
-
-          <p className="mt-0.5 truncate text-[11px] text-blue-200/60">
-            {staffRole}
-          </p>
-
-          <span className="mt-1 inline-block rounded-full bg-[#159BB4]/20 px-2 py-0.5 text-[9px] font-semibold tracking-wider text-[#8ED8E9]">
-            {staffId}
-          </span>
-        </div>
-      </div>
-
-      {/* Navigation heading */}
-      <div className="px-5 pb-2 pt-7">
-        <p className="text-[10px] font-bold tracking-[0.16em] text-blue-200/40">
-          NAVIGATION
-        </p>
-      </div>
-
       {/* Dynamic Navigation */}
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-5">
+      <nav className="thin-scroll flex-1 space-y-5 overflow-y-auto pb-6 pl-3 pt-2">
         {navigation.map((section) => (
           <div key={section.title}>
-            <p className="mb-2 px-3 text-[9px] font-semibold tracking-[0.15em] text-blue-200/35">
+            <p className="mb-1 px-4 text-xs font-semibold lowercase text-[#A9C4E8] first-letter:uppercase">
               {section.title}
             </p>
 
             <div className="space-y-1">
               {section.items.map((item) => {
-                const active = isActive(item.path);
+                const active = item.path === activePath;
                 const Icon = item.icon;
+                const waiting = counts[item.path] ?? 0;
 
                 return (
                   <Link
                     key={item.path}
                     to={item.path}
                     onClick={closeSidebar}
-                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-3 text-[13px] font-medium transition-all duration-200 ${
+                    className={`group relative flex items-center gap-3 rounded-l-full py-2.5 pl-4 pr-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6FD0E2] ${
                       active
-                        ? "bg-[#159BB4]/20 text-[#8ED8E9]"
-                        : "text-blue-100/65 hover:bg-white/6 hover:text-white"
+                        ? "nav-active font-bold"
+                        : "font-medium text-[#D6E4F7] hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    {active && (
-                      <span className="absolute left-0 top-1/2 h-6 w-0.75 -translate-y-1/2 rounded-r-full bg-[#8ED8E9]" />
-                    )}
-
                     <Icon
                       size={19}
                       className={`shrink-0 ${
                         active
-                          ? "text-[#8ED8E9]"
-                          : "text-blue-200/50 group-hover:text-white"
+                          ? "text-[#0B3B9C]"
+                          : "text-[#8FC9E6] group-hover:text-white"
                       }`}
                     />
 
                     <span className="flex-1 truncate">
                       {item.label}
                     </span>
-
-                    {active && (
-                      <IoChevronForwardOutline
-                        size={14}
-                        className="text-[#8ED8E9]/70"
-                      />
+                    {waiting > 0 && (
+                      <span className="rounded-full bg-[#C0392B] px-2 py-0.5 text-xs font-bold text-white" aria-label={`${waiting} waiting`}>
+                        {waiting}
+                      </span>
                     )}
                   </Link>
                 );
@@ -169,19 +129,23 @@ function Sidebar({
         ))}
       </nav>
 
-      {/* Logout */}
-      <div className="shrink-0 border-t border-white/10 p-3">
-        <button
-          type="button"
-          onClick={onLogout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-[13px] font-medium text-blue-100/65 transition hover:bg-red-500/10 hover:text-red-300"
-        >
-          <IoLogOutOutline size={19} />
-          <span>Log Out</span>
-        </button>
-
-        <div className="mt-3 text-center text-[9px] tracking-wider text-blue-200/30">
-          NKANA WATER DIGITAL © {new Date().getFullYear()}
+      {/* Who is signed in */}
+      <div className="relative shrink-0 overflow-hidden px-5 pb-6 pt-4">
+        <Waves height={92} />
+        <div className="relative flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold" title={staffId}>{staffName}</p>
+            <p className="truncate text-xs text-[#D6E4F7]">{staffRole}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            aria-label="Log out"
+            title="Log out"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#071F52]/60 transition hover:bg-[#C0392B] focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <IoLogOutOutline size={20} aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>
@@ -211,7 +175,7 @@ function Sidebar({
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 h-screen w-65 shrink-0 -translate-x-full overflow-hidden border-r border-white/10 bg-linear-to-b from-[#0A3452] via-[#082B46] to-[#031C30] text-white shadow-xl transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${
+        className={`print:hidden fixed inset-y-0 left-0 z-50 h-screen w-65 shrink-0 -translate-x-full overflow-hidden bg-linear-to-b from-[#0B3B9C] to-[#071F52] text-white transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : ""
         }`}
       >

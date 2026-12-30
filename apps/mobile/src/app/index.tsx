@@ -20,6 +20,7 @@ export default function Index() {
 
   return (
     <LoginScreen
+      onOpenApplication={() => router.push("/apply")}
       onLookupAccount={lookupAccount}
       onRequestOtp={async (req) => {
         await requestOtp(req);

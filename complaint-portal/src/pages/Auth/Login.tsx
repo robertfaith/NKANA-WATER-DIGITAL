@@ -14,7 +14,6 @@ import {
   IoPersonOutline,
   IoShieldCheckmarkOutline,
   IoAlertCircleOutline,
-  IoWaterOutline,
   IoArrowForwardOutline,
 } from "react-icons/io5";
 
@@ -185,12 +184,8 @@ function Login({ onSubmit, onForgotPassword }: LoginProps) {
         />
 
         <div>
-          <p className="text-sm font-extrabold tracking-wider text-[#082B46]">
-            NKANA WATER
-          </p>
-          <p className="mt-0.5 text-[11px] tracking-widest text-[#087E9A]">
-            DIGITAL SERVICES
-          </p>
+          <p className="font-display text-xl font-extrabold leading-tight text-[#0B3B9C]">Nkana Water</p>
+          <p className="text-sm text-[#087E9A]">Staff complaint portal</p>
         </div>
       </div>
 
@@ -198,22 +193,13 @@ function Login({ onSubmit, onForgotPassword }: LoginProps) {
       <div className="flex flex-1 items-center justify-center py-8">
         <div className="w-full max-w-[430px]">
 
-          {/* Welcome icon */}
-          <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E9F7FA] text-[#087E9A]">
-            <IoWaterOutline size={29} />
-          </div>
-
           {/* Heading */}
           <div className="mb-9">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#087E9A]">
-              Employee Portal
-            </p>
-
-            <h1 className="text-3xl font-bold tracking-tight text-[#102F46] sm:text-[38px]">
+            <h1 className="text-4xl font-extrabold tracking-tight text-[#102F46] sm:text-5xl">
               Welcome back
             </h1>
 
-            <p className="mt-3 max-w-sm text-sm leading-6 text-[#6B7B86]">
+            <p className="mt-3 max-w-sm text-sm leading-6 text-[#5F6F7B]">
               Sign in to manage customer complaints, monitor
               resolutions and access your department workspace.
             </p>
@@ -228,10 +214,10 @@ function Login({ onSubmit, onForgotPassword }: LoginProps) {
 
             <Field
               id="staffId"
-              label="Staff Email"
+              label="Staff ID or email"
               icon={<IoPersonOutline size={19} />}
               type="text"
-              placeholder="Enter your staff email"
+              placeholder="For example NW-0001"
               value={staffId}
               onChange={(event) => {
                 setStaffId(event.target.value);
@@ -331,7 +317,7 @@ function Login({ onSubmit, onForgotPassword }: LoginProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="group flex h-[55px] w-full items-center justify-center gap-3 rounded-xl bg-[#087E9A] text-sm font-bold text-white shadow-lg shadow-[#087E9A]/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#066780] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159BB4]/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70"
+              className="group flex h-[55px] w-full items-center justify-center gap-3 rounded-full bg-[#0B3B9C] text-base font-bold text-white transition hover:bg-[#071F52] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159BB4]/25 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {submitting ? (
                 <>
@@ -351,7 +337,7 @@ function Login({ onSubmit, onForgotPassword }: LoginProps) {
           </form>
 
           {/* Security message */}
-          <div className="mt-9 flex items-center justify-center gap-2 text-xs text-[#81919C]">
+          <div className="mt-9 flex items-center justify-center gap-2 text-xs text-[#5F6F7B]">
             <IoShieldCheckmarkOutline size={17} />
             <span>Authorised employee access only</span>
           </div>
@@ -360,7 +346,7 @@ function Login({ onSubmit, onForgotPassword }: LoginProps) {
       </div>
 
       {/* Footer */}
-      <footer className="mt-6 text-center text-[11px] text-[#96A2AA]">
+      <footer className="mt-6 text-center text-[11px] text-[#5F6F7B]">
         © {new Date().getFullYear()} Nkana Water &amp; Sanitation Company.
         All rights reserved.
       </footer>

@@ -29,8 +29,7 @@ export default function ServiceCard({ label, icon, onPress }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    flexBasis: "47.5%",
-    flexGrow: 1,
+    width: "48%",
     backgroundColor: COLORS.card,
     borderRadius: 16,
     borderWidth: 1,

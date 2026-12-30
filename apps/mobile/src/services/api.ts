@@ -1,10 +1,12 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
-import { API_CONFIGURED, API_URL } from "../constants/config";
+import { API_CONFIGURED, API_URL, USE_MOCK_DATA } from "../constants/config";
 
 /* ------------------------------ Token storage ------------------------------ */
 const TOKEN_KEY = "nkana_access_token";
 const TIMEOUT_MS = 20_000;
+/** Photos take longer on a weak network. */
+const UPLOAD_TIMEOUT_MS = 90_000;
 const WEB_TOKEN_KEY = "nkana_access_token";
 
 export const saveToken = async (token: string): Promise<void> => {
@@ -62,13 +64,17 @@ interface Options {
   form?: FormData;
   /** Defaults to true. Only the public login endpoints pass false. */
   auth?: boolean;
+  headers?: Record<string, string>;
 }
 
 async function request<T>(method: "GET" | "POST", path: string, options: Options = {}): Promise<T> {
   if (!API_CONFIGURED) throw new ApiError(0, "This app is not configured with a server address.");
 
   const auth = options.auth ?? true;
-  const headers: Record<string, string> = { Accept: "application/json" };
+  if (auth && USE_MOCK_DATA) {
+    throw new ApiError(400, "This is sample mode, so nothing can be sent. Set EXPO_PUBLIC_USE_MOCK=false to use the real server.");
+  }
+  const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
   if (auth) {
@@ -81,7 +87,7 @@ async function request<T>(method: "GET" | "POST", path: string, options: Options
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), options.form ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -109,10 +115,10 @@ async function request<T>(method: "GET" | "POST", path: string, options: Options
 }
 
 export const api = {
-  get: <T>(path: string, options?: Pick<Options, "auth">) => request<T>("GET", path, options),
-  post: <T>(path: string, body?: unknown, options?: Pick<Options, "auth">) =>
+  get: <T>(path: string, options?: Pick<Options, "auth" | "headers">) => request<T>("GET", path, options),
+  post: <T>(path: string, body?: unknown, options?: Pick<Options, "auth" | "headers">) =>
     request<T>("POST", path, { ...options, body: body ?? {} }),
-  upload: <T>(path: string, form: FormData) => request<T>("POST", path, { form }),
+  upload: <T>(path: string, form: FormData, headers?: Record<string, string>, auth?: boolean) => request<T>("POST", path, { form, headers, auth }),
 };
 
 /* ------------------------------ Login endpoints ----------------------------- */
@@ -126,13 +132,24 @@ export type VerifyResponse =
   | { status: "approved"; token: string }
   | { status: "pending" };
 
-export const lookupAccount = (meterOrAccount: string) =>
-  api.post<{ accountNumber: string; maskedPhone: string | null }>("/auth/lookup", { meterOrAccount }, { auth: false });
+// Sample login, only when a development build sets EXPO_PUBLIC_USE_MOCK=true.
+const SAMPLE_CODE = "123456";
 
-export const requestOtp = (req: OtpRequest) => api.post<{ ok: true }>("/auth/otp/request", req, { auth: false });
+export const lookupAccount = async (meterOrAccount: string) =>
+  USE_MOCK_DATA
+    ? { accountNumber: meterOrAccount, maskedPhone: "+260 97****567" }
+    : api.post<{ accountNumber: string; maskedPhone: string | null }>("/auth/lookup", { meterOrAccount }, { auth: false });
 
-export const verifyOtp = (req: OtpRequest, code: string) =>
-  api.post<VerifyResponse>("/auth/otp/verify", { ...req, code }, { auth: false });
+export const requestOtp = async (req: OtpRequest) =>
+  USE_MOCK_DATA ? { ok: true as const } : api.post<{ ok: true }>("/auth/otp/request", req, { auth: false });
+
+export const verifyOtp = async (req: OtpRequest, code: string): Promise<VerifyResponse> => {
+  if (USE_MOCK_DATA) {
+    if (code !== SAMPLE_CODE) throw new ApiError(401, "That code did not match. Try again.");
+    return { status: "approved", token: "sample-data-only" };
+  }
+  return api.post<VerifyResponse>("/auth/otp/verify", { ...req, code }, { auth: false });
+};
 
 export const getSessionProfile = () => api.get<{
   userId: string;

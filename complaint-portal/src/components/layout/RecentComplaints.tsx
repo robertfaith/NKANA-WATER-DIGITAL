@@ -12,7 +12,7 @@ const statusStyles: Record<ComplaintStatus, string> = {
 function RecentComplaints({ complaints }: { complaints: RecentComplaint[] }) {
   return (
     <section className="rounded-2xl border border-[#E4EBF0] bg-white shadow-sm">
-      <div className="flex items-center justify-between px-5 py-4">
+      <div className="flex items-center justify-between px-4 py-4">
         <h2 className="text-base font-semibold text-[#102F46]">
           Recent complaints
         </h2>
@@ -28,11 +28,11 @@ function RecentComplaints({ complaints }: { complaints: RecentComplaint[] }) {
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
             <tr className="border-y border-[#E4EBF0] bg-[#F7F9FB] text-xs font-semibold uppercase tracking-wide text-[#5F6F7B]">
-              <th scope="col" className="px-5 py-3">Reference</th>
-              <th scope="col" className="px-5 py-3">Description</th>
-              <th scope="col" className="px-5 py-3">Status</th>
-              <th scope="col" className="px-5 py-3">Received</th>
-              <th scope="col" className="px-5 py-3 text-right">Action</th>
+              <th scope="col" className="px-4 py-3 first:pl-5">Reference</th>
+              <th scope="col" className="px-4 py-3 first:pl-5">Description</th>
+              <th scope="col" className="px-4 py-3 first:pl-5">Status</th>
+              <th scope="col" className="px-4 py-3 first:pl-5">Received</th>
+              <th scope="col" className="px-4 py-3 pr-5 text-right">Action</th>
             </tr>
           </thead>
 
@@ -46,23 +46,23 @@ function RecentComplaints({ complaints }: { complaints: RecentComplaint[] }) {
             )}
             {complaints.map((complaint) => (
               <tr key={complaint.id} className="hover:bg-[#F9FBFC]">
-                <td className="whitespace-nowrap px-5 py-4 font-semibold text-[#102F46]">
+                <td className="whitespace-nowrap py-4 pl-5 pr-4 font-semibold text-[#102F46]">
                   {complaint.reference}
                 </td>
-                <td className="max-w-[280px] truncate px-5 py-4 text-[#4F6270]">
+                <td className="max-w-[220px] truncate px-4 py-4 text-[#4F6270]">
                   {complaint.description}
                 </td>
-                <td className="px-5 py-4">
+                <td className="px-4 py-4">
                   <span
                     className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[complaint.status]}`}
                   >
                     {complaint.status}
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-5 py-4 text-[#6F7F8A]">
+                <td className="whitespace-nowrap px-4 py-4 text-[#6F7F8A]">
                   {complaint.receivedAt}
                 </td>
-                <td className="px-5 py-4 text-right">
+                <td className="py-4 pl-4 pr-5 text-right">
                   <Link
                     to={`/complaints/${complaint.id}`}
                     aria-label={`View complaint ${complaint.reference}`}

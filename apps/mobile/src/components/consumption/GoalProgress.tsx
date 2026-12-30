@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../../constants/colors";
 import { formatVolume } from "../../utils/formatVolume";
@@ -20,7 +20,7 @@ export default function GoalProgress({ label, usedLitres, goalLitres }: Props) {
         ? "Getting close to your goal."
         : "Well within your goal.";
 
-  const width = useRef(new Animated.Value(0)).current;
+  const [width] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(width, {
       toValue: fill,
