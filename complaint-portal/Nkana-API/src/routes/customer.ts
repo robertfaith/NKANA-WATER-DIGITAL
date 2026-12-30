@@ -8,7 +8,7 @@ import { config } from '../config/env';
 import { changeComplaint, full, notifyStaff, referenceOf, supervisorsOf } from '../lib/complaints';
 import { checkCode, issueCode } from '../lib/codes';
 import { branchAt } from '../lib/gis';
-import { addFromGis, latest } from '../lib/gisCustomers';
+import { addFromGis } from '../lib/gisCustomers';
 import { HttpError } from '../lib/http';
 import { localDigits, maskPhone, toE164 } from '../lib/phone';
 import { savePhoto, sendPhoto, upload } from '../lib/photos';
@@ -115,6 +115,7 @@ async function profile(ctx: Ctx) {
   return {
     fullName: c.name, phone: localDigits(ctx.phone), email: c.email, address: c.address, accountNumber: c.accountNumber,
     meterNumber: c.meterNumber ?? '', accountType: 'postpaid', role: ctx.role, waterCreditM3: 0, tariffPerM3: tariff,
+    accountsReady: c.gisCheckedAt === null,
   };
 }
 
@@ -157,18 +158,17 @@ const outagesFor = async (ctx: Ctx) => {
   return prisma.outage.findMany({ where: { cancelledAt: null, endsAt: { gt: new Date() }, OR: [{ branch: null }, { branch }] }, orderBy: { startsAt: 'asc' }, take: 5 });
 };
 const when = (date: Date) => date.toLocaleString('en-GB', { timeZone: 'Africa/Lusaka', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const monthOf = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
 customer.get('/account/dashboard', async (_req, res) => {
   const ctx: Ctx = res.locals.customer;
   const [c, outages] = await Promise.all([account(ctx), outagesFor(ctx)]);
-  const now = await latest(c);
-  const used = now?.consumption ?? -1;
   res.json({
     user: { fullName: c.name, phone: maskPhone(ctx.phone) },
-    account: { accountNumber: c.accountNumber, customerName: c.name, meterNumber: now?.meterNumber ?? c.meterNumber ?? undefined, address: c.address, status: 'active' },
-    balance: { amount: now?.balance ?? Number(c.balance), currency: 'ZMW' },
-    // The company's map server has the newest reading only. A negative one is a mistake for staff, not for the customer.
-    usage: now?.readingDate && used >= 0 ? [{ month: monthOf(now.readingDate), units: used }] : [],
+    account: { accountNumber: c.accountNumber, customerName: c.name, meterNumber: c.meterNumber ?? undefined, address: c.address, status: 'active' },
+    balance: {
+      // Real balances come with the customer accounts API. Until then only sample customers have one.
+      amount: c.gisCheckedAt ? null : Number(c.balance), currency: 'ZMW',
+    },
+    usage: [],
     transactions: [],
     announcements: outages.map((o) => ({ id: o.id, title: o.title, body: `${o.area}: ${o.reason} From ${when(o.startsAt)} to ${when(o.endsAt)}.`, date: o.createdAt })),
   });

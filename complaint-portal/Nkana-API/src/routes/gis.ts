@@ -9,14 +9,8 @@ import { HttpError } from '../lib/http';
 /** The company's maps, for staff who are signed in. */
 export const gis = Router();
 
-const seesMoney = (user: StaffUser) => user.role !== 'TECHNICAL_OFFICER';
 /** Technicians get what they need to find the place and the meter. */
-const forStaff = (a: GisAccount, user: StaffUser) => {
-  const { outline, accountNumber, name, address, branch, meterNumber, meterStatus, category, reading, previousReading, consumption, readingDate, readingNote } = a;
-  const place = { outline, accountNumber, name, address, branch, meterNumber, meterStatus, category, reading, previousReading, consumption, readingDate, readingNote };
-  if (!seesMoney(user)) return place;
-  return { ...place, phone: a.phone, email: a.email, tariff: a.tariff, money: { opening: a.openingBalance, charges: a.charges, payments: a.payments, balance: a.balance } };
-};
+const forStaff = ({ phone, email, ...place }: GisAccount, user: StaffUser) => (user.role === 'TECHNICAL_OFFICER' ? place : { ...place, phone, email });
 
 const number = z.coerce.number();
 const query = z.union([

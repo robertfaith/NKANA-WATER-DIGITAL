@@ -19,18 +19,10 @@ export interface Property {
   address: string;
   branch: string | null;
   meterNumber: string | null;
-  meterStatus: string;
   category: string;
-  reading: number | null;
-  previousReading: number | null;
-  consumption: number | null;
-  readingDate: string | null;
-  readingNote: string;
   /** Not sent to technicians. */
   phone?: string;
   email?: string;
-  tariff?: string;
-  money?: { opening: number; charges: number; payments: number; balance: number };
 }
 
 /** The company's own maps, over whichever background is chosen. They come through our server, which checks who is asking. */

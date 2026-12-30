@@ -2,7 +2,8 @@ import { config } from '../config/env';
 import { HttpError } from './http';
 
 /**
- * The company's own map server (GeoServer). It holds the properties, branches, accounts and bills.
+ * The company's own map server (GeoServer), used only for the map, addresses, branches, and who lives where.
+ * Bills, balances, payments and readings come from the customer accounts API, never from here.
  * It has no sign-in of its own, so only this server talks to it, never the portal or the mobile app.
  */
 export const gisOn = config.GIS_URL !== '';
@@ -84,14 +85,13 @@ export async function branchAt(longitude: number, latitude: number): Promise<str
 
 /* ------------------------------------- Accounts ------------------------------------ */
 export interface GisAccount {
-  accountNumber: string; name: string; phone: string; email: string; address: string; area: string; branch: string | null;
-  meterNumber: string | null; meterStatus: string; category: string; tariff: string;
-  openingBalance: number; charges: number; payments: number; balance: number;
-  reading: number | null; previousReading: number | null; consumption: number | null; readingDate: string | null; readingNote: string;
+  accountNumber: string; name: string; phone: string; email: string; address: string; branch: string | null;
+  meterNumber: string | null; category: string;
   outline: Feature['geometry'];
 }
+/** The only things we ask for, so bills and readings never leave the map server. */
+const wanted = 'geom,custkey,title,initial,surname,tel_no,email,plotnumber,housenumbe,streetname,areaname,meter_serial_no,property_category';
 const words = (value: unknown) => String(value ?? '').replace(/\s+/g, ' ').trim();
-const number = (value: unknown) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 
 async function toAccount(f: Feature): Promise<GisAccount | null> {
   const p = f.properties;
@@ -104,11 +104,8 @@ async function toAccount(f: Feature): Promise<GisAccount | null> {
     name: [p.title, p.initial, p.surname].map(words).filter(Boolean).join(' ') || `Account ${accountNumber}`,
     phone: words(p.tel_no), email: words(p.email),
     address: [words(p.plotnumber) || words(p.housenumbe), p.streetname, p.areaname].map(words).filter(Boolean).join(', '),
-    area: words(p.areaname), branch: middle ? await branchAt(...middle) : null,
-    meterNumber: words(p.meter_serial_no).toUpperCase() || null, meterStatus: words(p.meter_status), category: words(p.property_category), tariff: words(p.tariff_description),
-    openingBalance: number(p.op_blnce) ?? 0, charges: number(p.cur_charges) ?? 0, payments: number(p.cur_paymnts) ?? 0, balance: number(p.cl_blnce) ?? 0,
-    reading: number(p.current_reading) ?? number(p.cr_reading), previousReading: number(p.previous_reading), consumption: number(p.consump),
-    readingDate: p.cr_date ? words(p.cr_date).slice(0, 10) : null, readingNote: words(p.descr_msg),
+    branch: middle ? await branchAt(...middle) : null,
+    meterNumber: words(p.meter_serial_no).toUpperCase() || null, category: words(p.property_category),
     outline: f.geometry,
   };
 }
@@ -119,10 +116,10 @@ export async function findAccount(value: string, timeout?: number): Promise<GisA
   // Only letters, numbers and dashes, so nothing typed can change the question we ask
   if (!/^[A-Z0-9/-]{3,30}$/.test(text)) return null;
   const isNumber = /^\d{1,15}$/.test(text);
-  const [row] = await wfs('propertyshapefile_combined', { maxFeatures: '1', CQL_FILTER: isNumber ? `account_no=${Number(text)}` : `meter_serial_no='${text}'` }, timeout);
+  const [row] = await wfs('propertyshapefile_combined', { maxFeatures: '1', propertyName: wanted, CQL_FILTER: isNumber ? `account_no=${Number(text)}` : `meter_serial_no='${text}'` }, timeout);
   if (row) return toAccount(row);
   if (!isNumber) return null;
-  const [byMeter] = await wfs('propertyshapefile_combined', { maxFeatures: '1', CQL_FILTER: `meter_serial_no='${text}'` }, timeout);
+  const [byMeter] = await wfs('propertyshapefile_combined', { maxFeatures: '1', propertyName: wanted, CQL_FILTER: `meter_serial_no='${text}'` }, timeout);
   return byMeter ? toAccount(byMeter) : null;
 }
 
@@ -133,7 +130,7 @@ export async function accountAt(longitude: number, latitude: number): Promise<Gi
   const [row] = await features('wms', {
     SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetFeatureInfo', LAYERS: layer, QUERY_LAYERS: layer, STYLES: '', SRS: 'EPSG:4326', FEATURE_COUNT: '1',
     BBOX: [longitude - half, latitude - half, longitude + half, latitude + half].join(','), WIDTH: '101', HEIGHT: '101', X: '50', Y: '50',
-    FORMAT: 'image/png', INFO_FORMAT: 'application/json',
+    FORMAT: 'image/png', INFO_FORMAT: 'application/json', PROPERTYNAME: wanted,
   });
   return row ? toAccount(row) : null;
 }

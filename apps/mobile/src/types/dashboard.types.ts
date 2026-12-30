@@ -30,7 +30,8 @@ export interface DashboardData {
     address?: string;
     status: "active" | "suspended";
   };
-  balance: { amount: number; currency: string; dueDate?: string };
+  /** Null until the customer accounts API is connected. Never shown as zero, because that would be wrong. */
+  balance: { amount: number | null; currency: string; dueDate?: string };
   usage: UsagePoint[];
   transactions: Transaction[];
   announcements: Announcement[];

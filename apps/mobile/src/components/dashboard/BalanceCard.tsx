@@ -5,7 +5,7 @@ import { formatDate } from "../../utils/formatDate";
 import AppButton from "../common/AppButton";
 
 interface Props {
-  amount: number;
+  amount: number | null;
   currency: string;
   dueDate?: string;
   onPay: () => void;
@@ -15,14 +15,15 @@ export default function BalanceCard({ amount, currency, dueDate, onPay }: Props)
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Account Balance</Text>
-      <Text style={styles.amount}>{formatCurrency(amount, currency)}</Text>
-      {dueDate && amount > 0 ? <Text style={styles.due}>Due by {formatDate(dueDate)}</Text> : null}
-      <AppButton label="Make Payment" onPress={onPay} style={styles.btn} />
+      {amount === null ? <Text style={styles.soon}>Your balance will show here soon</Text> : <Text style={styles.amount}>{formatCurrency(amount, currency)}</Text>}
+      {dueDate && amount !== null && amount > 0 ? <Text style={styles.due}>Due by {formatDate(dueDate)}</Text> : null}
+      {amount === null ? null : <AppButton label="Make Payment" onPress={onPay} style={styles.btn} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  soon: { color: COLORS.text, fontSize: 16, fontWeight: "700", marginTop: 8 },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: 20,

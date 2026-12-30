@@ -47,7 +47,7 @@ export default function TransactionsScreen() {
             </View>
           )}
           ListEmptyComponent={
-            <Text style={styles.empty}>{error ?? "No transactions yet."}</Text>
+            <Text style={styles.empty}>{error ?? "Nothing to show yet. Your bills and payments will appear here."}</Text>
           }
         />
       )}

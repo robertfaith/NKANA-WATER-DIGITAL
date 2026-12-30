@@ -1,9 +1,7 @@
 import type { Customer } from '@prisma/client';
 import { prisma } from '../config/db';
-import { findAccount, gisOn, NO_BRANCH, type GisAccount } from './gis';
+import { findAccount, gisOn, NO_BRANCH } from './gis';
 import { toE164 } from './phone';
-
-const details = (a: GisAccount) => ({ name: a.name, address: a.address, balance: a.balance, gisCheckedAt: new Date() });
 
 /** Two accounts must never share a meter here, even if the company's records do. */
 const freeMeter = async (meterNumber: string | null, accountNumber: string) =>
@@ -30,31 +28,8 @@ export async function addFromGis(value: string): Promise<Customer | null> {
     where: { accountNumber },
     update: {}, // someone else asked at the same moment
     create: {
-      accountNumber, meterNumber, email, branch: a.branch ?? NO_BRANCH, ...details(a),
+      accountNumber, meterNumber, email, branch: a.branch ?? NO_BRANCH, name: a.name, address: a.address, gisCheckedAt: new Date(),
       ...(phone && { access: { create: { phone, role: 'owner', status: 'active' } } }),
     },
   });
-}
-
-const recent = new Map<string, { at: number; account: GisAccount | null }>();
-/** The latest bill and reading. Null for sample customers, and when the map server is off: then the saved balance is shown. */
-export async function latest(customer: Customer): Promise<GisAccount | null> {
-  if (!gisOn || !customer.gisCheckedAt) return null;
-  const saved = recent.get(customer.id);
-  if (saved && Date.now() - saved.at < 5 * 60_000) return saved.account;
-  try {
-    const found = await findAccount(customer.accountNumber, 4000);
-    // Never another account, whatever the map server answers
-    const account = found?.accountNumber === customer.accountNumber ? found : null;
-    if (recent.size > 5000) recent.clear();
-    recent.set(customer.id, { at: Date.now(), account });
-    if (account)
-      await prisma.customer.update({
-        where: { id: customer.id },
-        data: { ...details(account), meterNumber: await freeMeter(account.meterNumber, account.accountNumber), ...(account.branch && { branch: account.branch }) },
-      });
-    return account;
-  } catch {
-    return null;
-  }
 }

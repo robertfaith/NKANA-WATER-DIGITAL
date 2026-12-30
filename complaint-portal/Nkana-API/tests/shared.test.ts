@@ -391,7 +391,10 @@ describe.runIf(ready)('the shared system', () => {
     const access = await prisma.customerAccess.findFirstOrThrow({ where: { phone: '+260977000111' } });
     await prisma.customerSession.create({ data: { tokenHash: hashToken('gis-customer'), accessId: access.id, expiresAt: new Date(Date.now() + 60_000) } });
     const home = await request(app).get(api('/customer/account/dashboard')).set('Authorization', 'Bearer gis-customer').expect(200);
-    expect(home.body).toMatchObject({ balance: { amount: 300.5 }, usage: [{ month: 'Nov', units: 14 }] });
+    // Money and readings never come from the map server
+    expect(home.body).toMatchObject({ balance: { amount: null }, usage: [] });
+    expect(asked.filter((q) => q.includes('custkey')).length).toBeGreaterThan(0);
+    expect(asked.join()).not.toMatch(/blnce|charges|paymnts|reading|consump/);
 
     // A leak goes to the branch where it is: Ann lives in Nkana East
     const id = await report(ann, { latitude: '-12.79', longitude: '28.25' });
@@ -402,10 +405,10 @@ describe.runIf(ready)('the shared system', () => {
     await request(app).get(api('/gis/property?account=7001001')).expect(401);
     await request(app).get(api('/gis/map?layers=properties&bbox=1,2,3,4&width=256')).expect(401);
     const [x, y] = accounts[0].at;
-    expect((await property(care, `longitude=${x}&latitude=${y}`).expect(200)).body).toMatchObject({ accountNumber: '0007001001', phone: '0977000111', money: { balance: 300.5 } });
+    expect((await property(care, `longitude=${x}&latitude=${y}`).expect(200)).body).toMatchObject({ accountNumber: '0007001001', phone: '0977000111' });
     const technician = (await property(tech, 'account=7001001').expect(200)).body;
     expect(technician).toMatchObject({ meterNumber: 'PM-551' });
-    expect(technician).not.toHaveProperty('money');
+    expect(JSON.stringify(technician)).not.toContain('300.5');
     expect(technician).not.toHaveProperty('phone');
     await property(north, 'account=7001001').expect(200); // Chimwemwe
     await property(north, 'account=7001002').expect(403); // Nkana East

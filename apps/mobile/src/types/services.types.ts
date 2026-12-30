@@ -13,6 +13,8 @@ export interface Customer {
   role: "owner" | "tenant"; // the signed-in user's role on this account
   waterCreditM3: number; // prepaid only
   tariffPerM3: number; // ZMW per m³
+  /** False until the customer accounts API is connected. Then nothing may be said about bills. */
+  accountsReady?: boolean;
 }
 
 export interface BillLine {

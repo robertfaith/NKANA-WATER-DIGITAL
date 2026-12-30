@@ -21,7 +21,7 @@ export default function RecentTransactions({ transactions, onViewAll, limit = 3 
       </View>
 
       {items.length === 0 ? (
-        <Text style={styles.empty}>No activity yet.</Text>
+        <Text style={styles.empty}>Your bills and payments will show here.</Text>
       ) : (
         items.map((t) => <TransactionItem key={t.id} transaction={t} />)
       )}
